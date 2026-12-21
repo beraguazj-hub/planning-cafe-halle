@@ -44,3 +44,11 @@ create policy supprimer on public.docs for delete using (public.est_editeur());
 do $$ begin
   alter publication supabase_realtime add table public.docs;
 exception when duplicate_object then null; end $$;
+
+-- Droits de base (les nouveaux projets Supabase ne les donnent plus d'office)
+grant usage on schema public to anon, authenticated;
+grant select on public.docs to anon, authenticated;
+grant insert, update, delete on public.docs to authenticated;
+
+-- Ajouter le responsable :
+-- insert into public.editeurs(email) values ('adresse@exemple.fr');
