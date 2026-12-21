@@ -7,6 +7,7 @@
   var sb = window.supabase.createClient(cfg.url, cfg.anonKey, {
     auth: { persistSession: true, autoRefreshToken: true }
   });
+  try { if (localStorage.getItem("acces-equipe")) window.PLANNING_MOI = JSON.parse(localStorage.getItem("planning-moi") || "null") || undefined; } catch (e) {}
   var cache = {};   // collection -> { id: data }
   var subs = {};    // collection -> [{ ok, ko }]
   var channel = null;
@@ -39,11 +40,18 @@
     teamP = sb.rpc("lire_planning", { p_nom: a.nom, p_mdp: a.mdp }).then(function (r) {
       teamP = null;
       if (r.error) {
-        if (/acces/i.test(r.error.message || "")) { try { localStorage.removeItem("acces-equipe"); } catch (e) {} showGate(); }
+        if (/acces/i.test(r.error.message || "")) { try { localStorage.removeItem("acces-equipe"); localStorage.removeItem("planning-moi"); } catch (e) {} window.PLANNING_MOI = undefined; showGate(); }
         throw r.error;
       }
       var by = {};
       r.data.forEach(function (row) { (by[row.coll] = by[row.coll] || {})[row.id] = row.data || {}; });
+      // Identifiant personnel : le profil de la personne est imposé (elle ne peut pas choisir quelqu'un d'autre)
+      var moi = by.moi && Object.keys(by.moi)[0];
+      if (moi && (!window.PLANNING_MOI || window.PLANNING_MOI.id !== moi)) {
+        window.PLANNING_MOI = { id: moi, nom: by.moi[moi].nom || "" };
+        try { localStorage.setItem("moi", moi); localStorage.setItem("planning-moi", JSON.stringify(window.PLANNING_MOI)); } catch (e) {}
+        try { window.dispatchEvent(new Event("planning-moi")); } catch (e) {}
+      }
       Object.keys(subs).forEach(function (c) {
         var next = by[c] || {};
         if (JSON.stringify(next) !== JSON.stringify(cache[c] || null)) { cache[c] = next; emit(c); }
@@ -79,7 +87,7 @@
         localStorage.setItem("acces-equipe", JSON.stringify({ nom: nom, mdp: mdp }));
       });
     },
-    oublier: function () { try { localStorage.removeItem("acces-equipe"); } catch (e) {} },
+    oublier: function () { try { localStorage.removeItem("acces-equipe"); localStorage.removeItem("planning-moi"); } catch (e) {} },
     // Demande de congés ou d'heures sup : par le code commun (équipe) ou directement (responsable)
     demande: function (data) {
       return mode().then(function (m) {

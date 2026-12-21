@@ -88,7 +88,7 @@ main{display:flex;flex-direction:column;gap:12px;padding-top:14px}
 .ht tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
 .chip.me{background:#0a5cff;border-color:#0a5cff;color:#fff}.ml .me{color:#0a5cff;font-weight:800}
 #moi{max-width:120px;font:inherit;font-weight:600}
-#moi.set{background:#0a5cff;border-color:#0a5cff;color:#fff}
+#moi.set{background:#0a5cff;border-color:#0a5cff;color:#fff}#moi:disabled{opacity:1;-webkit-appearance:none;appearance:none;padding-right:10px}
 .chip.conflict{text-decoration:line-through;opacity:.7}
 .none{color:var(--muted);padding-top:3px}
 .note{font-size:15px;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
@@ -265,7 +265,7 @@ body.wide .wrap{max-width:none}
 <div id="gate" hidden><form id="gate-form">
   <strong style="font-family:var(--display);font-size:22px">Planning</strong>
   <span style="color:var(--muted)">Café de la Halle</span>
-  <input type="text" id="gate-nom" placeholder="Identifiant" autocomplete="username" autocapitalize="none" required>
+  <input type="text" id="gate-nom" placeholder="Ton prénom (ex. Julie)" autocomplete="username" autocapitalize="none" required>
   <input type="password" id="gate-mdp" placeholder="Mot de passe" autocomplete="current-password" required>
   <div class="err" id="gate-err"></div>
   <button class="btn on" type="submit">Entrer</button>
@@ -281,7 +281,7 @@ body.wide .wrap{max-width:none}
 </form></div>
 <script>
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
-var APP_VERSION='20261221130831';
+var APP_VERSION='20261221131415';
 (function(){
   var busy=false;
   function check(){
@@ -299,8 +299,8 @@ var APP_VERSION='20261221130831';
 })();
 </script>
 <script src="supabase.js"></script>
-<script src="config.js?v=20261221130831"></script>
-<script src="store.js?v=20261221130831"></script>
+<script src="config.js?v=20261221131415"></script>
+<script src="store.js?v=20261221131415"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -401,7 +401,9 @@ function day(date){
   if(['matin','midi','aprem','vacances','repos'].some(function(k){return (d[k]||[]).indexOf(id)>=0}))return d;
   var x=Object.assign({},d);x.midi=(d.midi||[]).concat([id]);x.heures=Object.assign({},d.heures||{});if(!x.heures[id])x.heures[id]='11h-15h';return x;
 }
-function nameOf(id){for(var i=0;i<emps.length;i++)if(emps[i].id===id)return emps[i].nom;return null}
+function nameOfEmp(id){for(var i=0;i<emps.length;i++)if(emps[i].id===id)return emps[i].nom;return null}
+/* nameOf : équipe du planning, ou la personne connectée (cuisine : pas dans le planning) */
+function nameOf(id){var n=nameOfEmp(id);if(n)return n;var m=window.PLANNING_MOI;return m&&m.id===id?m.nom:null}
 
 /* ---------- données ---------- */
 var undoStack=[],undoGroup=null;
@@ -632,6 +634,7 @@ function myBlock(){
   for(var i=0;i<7;i++){
     var c=addDays(td,i),d=day(c),dt=parse(c),w=whereIs(d,me),h='';
     if(!(d.matin||[]).length&&/ferm/i.test(d.obs||''))w='fermé';
+    else if(!nameOfEmp(me)){if(dt.getDay()===0)w='repos';else{w='cuisine';h='9h–15h'}}
     else if(w.indexOf('matin')===0)h=(d.ouvre||[]).indexOf(me)>=0?'6h45':heureDe(c,me,'matin');
     else if(w!=='repos'&&w!=='congé')h=(d.heures||{})[me]||'';
     if(w.indexOf('matin (o)')===0)w=w.replace('matin (o)','ouverture');
@@ -650,6 +653,7 @@ function rangeLabel(mon){
 function matchMe(){
   var rid=(window.PLANNING_CONFIG||{}).responsableId;
   if(isEditor&&rid&&!me){me=rid;return}
+  if(!isEditor&&window.PLANNING_MOI){me=PLANNING_MOI.id;return}
   if(!isEditor&&rid&&me===rid){me='';try{localStorage.removeItem('moi')}catch(e){}}
   if(!myHash)return;
   for(var i=0;i<emps.length;i++)if(emps[i].mailh&&emps[i].mailh===myHash){if(!isEditor||!me)me=emps[i].id;return}
@@ -658,6 +662,7 @@ function fillMoi(){
   matchMe();
   var sel=$('moi'),key=emps.map(function(e){return e.id+e.nom}).join('|')+'#'+me+'#'+isEditor;
   sel.hidden=false;sel.disabled=false;
+  if(!isEditor&&window.PLANNING_MOI){var k2='moi#'+me;if(sel._k!==k2){sel._k=k2;sel.replaceChildren(el('option',{value:me,text:PLANNING_MOI.nom}))}sel.disabled=true;sel.classList.add('set');return}
   if(sel._k!==key){sel._k=key;sel.replaceChildren(el('option',{value:'',text:'Je suis…'}));emps.forEach(function(e){if(!isEditor&&e.id===(window.PLANNING_CONFIG||{}).responsableId)return;var o=el('option',{value:e.id,text:e.nom});if(e.id===me)o.selected=true;sel.append(o)})}
   sel.classList.toggle('set',!!me);
 }
@@ -845,6 +850,7 @@ $('sheet').addEventListener('click',function(e){if(e.target===$('sheet'))closeTe
 
 /* ---------- boutons ---------- */
 $('btn-edit').addEventListener('click',function(){editing=!editing;render()});
+window.addEventListener('planning-moi',function(){render()});
 $('moi').addEventListener('change',function(){me=this.value;try{localStorage.setItem('moi',me)}catch(e){}render()});
 $('btn-team').addEventListener('click',function(){if(db)openTeam()});
 $('btn-team2').addEventListener('click',function(){if(db)openTeam()});
@@ -883,7 +889,7 @@ function decide(id,ok){
   var d=clone(demandes[id]);if(!d||d.statut!=='attente')return;
   var p;
   if(ok&&d.type==='conge'){
-    for(var c=d.du;c<=d.au;c=addDays(c,1)){var n=clone(days[c]);rmAll(n,d.emp,true);n.vacances=(n.vacances||[]).filter(function(x){return x!==d.emp}).concat([d.emp]);setDay(c,n)}
+    if(nameOfEmp(d.emp))for(var c=d.du;c<=d.au;c=addDays(c,1)){var n=clone(days[c]);rmAll(n,d.emp,true);n.vacances=(n.vacances||[]).filter(function(x){return x!==d.emp}).concat([d.emp]);setDay(c,n)}
     p=Promise.resolve();
   }else if(ok&&d.type==='hs'){
     var key=d.date.slice(0,7),o=clone(paie[d.emp]);o.hs=o.hs||{};o.hs[key]=Math.round(((o.hs[key]||0)+(+d.heures||0))*100)/100;
@@ -896,7 +902,7 @@ function openDemandes(){
   var panel=$('panel');
   function draw(){
     var ids=Object.keys(demandes).sort().reverse(),att=ids.filter(function(k){return demandes[k].statut==='attente'}),old=ids.filter(function(k){return demandes[k].statut!=='attente'}).slice(0,15);
-    function card(k){var d=demandes[k],nm=nameOf(d.emp)||'?';
+    function card(k){var d=demandes[k],nm=nameOf(d.emp)||d.nom||'?';
       var t=d.type==='conge'?('Congés · '+nm+' · '+(d.du===d.au?fmtD(d.du):'du '+fmtD(d.du)+' au '+fmtD(d.au))):('Heures sup · '+nm+' · '+fmtD(d.date)+' · '+String(d.heures).replace('.',',')+' h');
       var st={attente:'En attente',accepte:'Acceptée',valide:'Validée',refuse:'Refusée'}[d.statut]||d.statut;
       return el('div',{class:'dem'+(d.statut==='refuse'?' ko':d.statut==='attente'?'':' ok')},el('span',{class:'t',text:t}),d.note?el('span',{text:'« '+d.note+' »'}):null,el('span',{class:'s',text:st+' · envoyée le '+String(d.cree||'').slice(0,10).split('-').reverse().join('/')}),
