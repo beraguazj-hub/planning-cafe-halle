@@ -310,7 +310,7 @@ body.wide .wrap{max-width:none}
 </form></div>
 <script>
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
-var APP_VERSION='20261221141258';
+var APP_VERSION='20261221141628';
 (function(){
   var busy=false;
   function check(){
@@ -329,8 +329,8 @@ var APP_VERSION='20261221141258';
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 <script src="supabase.js"></script>
-<script src="config.js?v=20261221141258"></script>
-<script src="store.js?v=20261221141258"></script>
+<script src="config.js?v=20261221141628"></script>
+<script src="store.js?v=20261221141628"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -859,7 +859,7 @@ function openAct(date,id){
       el('h2',{text:nameOf(id)+' · '+JOURS[dt.getDay()]+' '+dt.getDate()+' '+MOIS[dt.getMonth()]}),
       el('div',{class:'hint',style:'margin:0',text:'Actuellement : '+cur}),
       el('div',{class:'acts2'},
-        peutOuvrir(id,date)?b('Ouvre (o)',cur==='matin (o)',function(){moveTo(date,id,'ouvre')}):null,
+        b('Ouvre (o)',cur==='matin (o)',function(){moveTo(date,id,'ouvre')}),
         b('Matin',cur==='matin',function(){moveTo(date,id,'matin')}),
         b('Midi',cur==='midi',function(){moveTo(date,id,'midi')}),
         b('Après-midi',cur==='après-midi',function(){moveTo(date,id,'aprem')}),
@@ -1127,8 +1127,8 @@ function shift(n){var v=state.view;if(v==='mois'||v==='tableau'){var d=parse(sta
       if(d2!==date){toast('On ne peut échanger que sur le même jour.');return}
       if(b===id)return;
       var ou=day(date).ouvre||[];
-      if((ou.indexOf(b)>=0&&!peutOuvrir(id,date))||(ou.indexOf(id)>=0&&!peutOuvrir(b,date))){toast((ou.indexOf(b)>=0?nameOf(id):nameOf(b))+' n’ouvre que le samedi.');return}
-      swap(date,id,b);render();toast(nameOf(id)+' ⇄ '+nameOf(b));return;
+      var warn=(ou.indexOf(b)>=0&&!peutOuvrir(id,date))?nameOf(id):(ou.indexOf(id)>=0&&!peutOuvrir(b,date))?nameOf(b):'';
+      swap(date,id,b);render();toast(nameOf(id)+' ⇄ '+nameOf(b)+(warn?' · '+warn+' ouvre (exception)':''));return;
     }
     var zd=z.zone.getAttribute('data-dz'),f=z.zone.getAttribute('data-df');
     if(!f)return;
