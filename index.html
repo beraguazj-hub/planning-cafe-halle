@@ -310,7 +310,7 @@ body.wide .wrap{max-width:none}
 </form></div>
 <script>
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
-var APP_VERSION='20261221140712';
+var APP_VERSION='20261221141258';
 (function(){
   var busy=false;
   function check(){
@@ -329,8 +329,8 @@ var APP_VERSION='20261221140712';
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 <script src="supabase.js"></script>
-<script src="config.js?v=20261221140712"></script>
-<script src="store.js?v=20261221140712"></script>
+<script src="config.js?v=20261221141258"></script>
+<script src="store.js?v=20261221141258"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -428,7 +428,7 @@ function toast(msg){
    ni en congé, ni notée en repos, est au midi 11h-15h (pic d'activité). Le responsable n'est pas concerné.
    Vrai repos : bouton Repos (d.repos) ou « Repos : prénom » dans Obs. */
 /* Repos fixes chaque semaine (jour : 1 = lundi … 6 = samedi) */
-var REPOS_FIXE={e1:1,e2:3};
+var REPOS_FIXE={e1:1,e2:2};
 /* Benjamin n'ouvre jamais, sauf le samedi */
 var OUVRE_SEULEMENT={e4:[6]};
 function peutOuvrir(id,date){var l=OUVRE_SEULEMENT[id];return !l||l.indexOf(parse(date).getDay())>=0}
