@@ -262,9 +262,28 @@ body.wide .wrap{max-width:none}
   <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" type="button" id="login-cancel">Annuler</button><button class="btn on" type="submit">Entrer</button></div>
   <div class="hint" style="margin:0;font-size:13px">La première fois, choisissez votre mot de passe ici : l’accès se crée tout seul. Ensuite vous restez connecté sur cet appareil.</div>
 </form></div>
+<script>
+/* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
+var APP_VERSION='20261221125501';
+(function(){
+  var busy=false;
+  function check(){
+    if(busy)return;busy=true;
+    fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(v){
+      v=(v||'').trim();
+      if(v&&v!==APP_VERSION){
+        return Promise.all(['./','index.html','store.js','config.js'].map(function(u){return fetch(u,{cache:'reload'}).catch(function(){})})).then(function(){location.reload()});
+      }
+    }).catch(function(){}).then(function(){busy=false});
+  }
+  check();
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')check()});
+  setInterval(check,5*60*1000);
+})();
+</script>
 <script src="supabase.js"></script>
-<script src="config.js?v=8"></script>
-<script src="store.js?v=7"></script>
+<script src="config.js?v=20261221125501"></script>
+<script src="store.js?v=20261221125501"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
