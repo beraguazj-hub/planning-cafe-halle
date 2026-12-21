@@ -314,7 +314,7 @@ body.wide .wrap{max-width:none}
 </form></div>
 <script>
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
-var APP_VERSION='20261221171330';
+var APP_VERSION='20261221175404';
 (function(){
   var busy=false;
   function check(){
@@ -333,8 +333,8 @@ var APP_VERSION='20261221171330';
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 <script src="supabase.js"></script>
-<script src="config.js?v=20261221171330"></script>
-<script src="store.js?v=20261221171330"></script>
+<script src="config.js?v=20261221175404"></script>
+<script src="store.js?v=20261221175404"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -505,9 +505,18 @@ function fromHash(){
 window.addEventListener('hashchange',function(){fromHash();render()});
 
 /* ---------- rendu ---------- */
+/* Ordre d'affichage stable sur la semaine : celui qui tient la ligne le plus de jours reste en haut */
+function rangSemaine(date,field){
+  var mo=monday(date),n={};
+  for(var i=0;i<7;i++){var d=day(addDays(mo,i));(d[field]||[]).forEach(function(x){n[x]=(n[x]||0)+1})}
+  return n;
+}
 function oFirst(date,ids,field){
-  if(field!=='matin')return ids;var ou=day(date).ouvre||[];
-  return ids.slice().sort(function(a,b){return (ou.indexOf(a)>=0?0:1)-(ou.indexOf(b)>=0?0:1)});
+  if(['matin','aprem','midi'].indexOf(field)<0)return ids;
+  var ou=field==='matin'?(day(date).ouvre||[]):[],n=rangSemaine(date,field),ord={};
+  emps.forEach(function(e,i){ord[e.id]=i});
+  return ids.slice().sort(function(a,b){
+    return ((ou.indexOf(a)>=0?0:1)-(ou.indexOf(b)>=0?0:1))||((n[b]||0)-(n[a]||0))||((ord[a]==null?99:ord[a])-(ord[b]==null?99:ord[b]))});
 }
 function chips(date,ids,field){
   ids=oFirst(date,ids,field);
