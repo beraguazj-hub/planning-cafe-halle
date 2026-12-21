@@ -306,7 +306,7 @@ body.wide .wrap{max-width:none}
 </form></div>
 <script>
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
-var APP_VERSION='20261221135123';
+var APP_VERSION='20261221135248';
 (function(){
   var busy=false;
   function check(){
@@ -325,8 +325,8 @@ var APP_VERSION='20261221135123';
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 <script src="supabase.js"></script>
-<script src="config.js?v=20261221135123"></script>
-<script src="store.js?v=20261221135123"></script>
+<script src="config.js?v=20261221135248"></script>
+<script src="store.js?v=20261221135248"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -424,7 +424,10 @@ function toast(msg){
    ni en congé, ni notée en repos, est au midi 11h-15h (pic d'activité). Le responsable n'est pas concerné.
    Vrai repos : bouton Repos (d.repos) ou « Repos : prénom » dans Obs. */
 /* Repos fixes chaque semaine (jour : 1 = lundi … 6 = samedi) */
-var REPOS_FIXE={e1:1,e2:2};
+var REPOS_FIXE={e1:1,e2:3};
+/* Benjamin n'ouvre jamais, sauf le samedi */
+var OUVRE_SEULEMENT={e4:[6]};
+function peutOuvrir(id,date){var l=OUVRE_SEULEMENT[id];return !l||l.indexOf(parse(date).getDay())>=0}
 function reposNote(d,id){var n=nameOfEmp(id),r=/repos\s*:\s*([^·\n]*)/i.exec(d.obs||'');
   return !!(n&&r&&new RegExp('(^|[^\\wÀ-ÿ])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^\\wÀ-ÿ])','i').test(r[1]))}
 function day(date){
@@ -851,7 +854,7 @@ function openAct(date,id){
       el('h2',{text:nameOf(id)+' · '+JOURS[dt.getDay()]+' '+dt.getDate()+' '+MOIS[dt.getMonth()]}),
       el('div',{class:'hint',style:'margin:0',text:'Actuellement : '+cur}),
       el('div',{class:'acts2'},
-        b('Ouvre (o)',cur==='matin (o)',function(){moveTo(date,id,'ouvre')}),
+        peutOuvrir(id,date)?b('Ouvre (o)',cur==='matin (o)',function(){moveTo(date,id,'ouvre')}):null,
         b('Matin',cur==='matin',function(){moveTo(date,id,'matin')}),
         b('Midi',cur==='midi',function(){moveTo(date,id,'midi')}),
         b('Après-midi',cur==='après-midi',function(){moveTo(date,id,'aprem')}),
