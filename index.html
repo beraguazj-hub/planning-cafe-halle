@@ -224,6 +224,11 @@ body.wide .wrap{max-width:none}
 .dem .t{font-weight:700}.dem .s{font-size:12px;color:var(--muted)}.dem .a{display:flex;gap:6px}.dem .a .btn{flex:1}
 .dem.ok{border-left:4px solid var(--c-midi)}.dem.ko{border-left:4px solid #d93a2b;opacity:.75}
 #btn-dem.has{background:#d93a2b;color:#fff;border-color:#d93a2b}
+
+/* Tableau : libellés verticaux étroits, plus de place pour les prénoms */
+.tt th:first-child{width:16px}
+.tt td.lab{padding:0;font-size:10px;letter-spacing:.08em;text-align:center;vertical-align:middle;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;width:auto}
+.tt tr.t-obs td .chips{margin-bottom:2px}
 </style>
 </head>
 <body>
@@ -562,10 +567,9 @@ function tableWeek(mon){
   var t=el('table',{class:'tt'}),hr=el('tr',{},el('th',{style:'visibility:hidden'}));
   ds.forEach(function(c){var dt=parse(c);hr.append(el('th',{class:c===today?'today':null,onclick:function(){go('jour',c)}},JOURS[dt.getDay()].slice(0,3)+' '+dt.getDate(),el('small',{text:hours(c)})))});
   t.append(el('thead',{},hr));var tb=el('tbody');
-  var lines=TEAMS.filter(function(x){return x.k!=='midi'||ds.some(function(c){return midiShown(c).length})}).map(function(x){return {n:x.n,c:x.c,f:function(c){var ids=x.k==='midi'?midiShown(c):(day(c)[x.k]||[]);return ids.length?chips(c,ids,x.k):''}}});
+  var lines=TEAMS.filter(function(x){return x.k!=='midi'||ds.some(function(c){return midiShown(c).length})}).map(function(x){return {n:{matin:'MATIN',aprem:'A-M',midi:'MIDI'}[x.k]||x.n,c:x.c,f:function(c){var ids=x.k==='midi'?midiShown(c):(day(c)[x.k]||[]);return ids.length?chips(c,ids,x.k):''}}});
   if(false)lines.push({n:'Soirée',c:'t-soir',f:function(c){var d=day(c);var o=[];if(d.soiree_equipe&&d.soiree_equipe.length)o.push(chips(c,d.soiree_equipe,'soiree_equipe'));if(d.soiree_note)o.push(el('div',{class:'note',text:d.soiree_note}));return o}});
-  lines.push({n:'Repos / congé',c:'t-rep',f:function(c){return reposRow(c)||''}});
-  lines.push({n:'Obs.',c:'t-obs',f:function(c){var o=day(c).obs;return o?obsNodes(o):''}});
+  lines.push({n:'OBS.',c:'t-obs',f:function(c){var o=day(c).obs,r=reposRow(c),out=[];if(r)out.push(r);if(o)out.push(obsNodes(o));return out.length?out:''}});
   lines.forEach(function(L){var tr=el('tr',{class:L.c},el('td',{class:'lab',text:L.n}));ds.forEach(function(c){tr.append(el('td',{},L.f(c)))});tb.append(tr)});
   t.append(tb);SHORTN=false;return el('div',{class:'tw'},t);
 }
