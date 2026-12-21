@@ -5,7 +5,7 @@ self.addEventListener('push', function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'Planning', {
-    body: d.body || 'Nouvelle demande', icon: 'icon-192.png', badge: 'icon-192.png',
+    body: d.body || 'Nouvelle demande', icon: 'logo-192.png', badge: 'logo-192.png',
     tag: 'demandes', renotify: true, data: { url: d.url || './?demandes' }
   }));
 });
