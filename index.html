@@ -209,6 +209,7 @@ body.wide .wrap{max-width:none}
   <input type="password" id="login-pass" placeholder="Mot de passe" autocomplete="current-password" required>
   <div class="err" id="login-err"></div>
   <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" type="button" id="login-cancel">Annuler</button><button class="btn on" type="submit">Se connecter</button></div>
+  <button type="button" id="login-signup" style="background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;align-self:flex-start">Première fois ? Créer mon accès</button>
 </form></div>
 <script src="supabase.js"></script>
 <script src="config.js"></script>
@@ -223,6 +224,15 @@ body.wide .wrap{max-width:none}
       if(s){planningAuth.logout().then(function(){location.reload()})}
       else{box.hidden=false;document.getElementById('login-email').focus()}
     });
+  });
+  document.getElementById('login-signup').addEventListener('click',function(){
+    var em=document.getElementById('login-email').value.trim(),pw=document.getElementById('login-pass').value;
+    if(!em||pw.length<8){err.textContent='Entrez votre e-mail et un mot de passe d’au moins 8 caractères.';return}
+    err.textContent='Création…';
+    planningAuth.signup(em,pw).then(function(r){
+      if(r.session)location.reload();
+      else err.textContent='Vérifiez vos e-mails et cliquez sur le lien de confirmation, puis revenez vous connecter ici.';
+    }).catch(function(e){err.textContent='Impossible de créer l’accès : '+(e&&e.message||'erreur')});
   });
   document.getElementById('login-cancel').addEventListener('click',function(){box.hidden=true});
   f.addEventListener('submit',function(e){

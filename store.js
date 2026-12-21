@@ -123,6 +123,13 @@
         if (r.error) throw r.error;
       });
     },
+    signup: function (email, pass) {
+      return sb.auth.signUp({ email: email, password: pass,
+        options: { emailRedirectTo: location.origin + location.pathname } }).then(function (r) {
+        if (r.error) throw r.error;
+        return r.data;
+      });
+    },
     logout: function () { return sb.auth.signOut(); }
   };
 })();
