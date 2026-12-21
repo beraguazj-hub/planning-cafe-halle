@@ -306,7 +306,7 @@ body.wide .wrap{max-width:none}
 </form></div>
 <script>
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
-var APP_VERSION='20261221135248';
+var APP_VERSION='20261221135944';
 (function(){
   var busy=false;
   function check(){
@@ -325,8 +325,8 @@ var APP_VERSION='20261221135248';
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 <script src="supabase.js"></script>
-<script src="config.js?v=20261221135248"></script>
-<script src="store.js?v=20261221135248"></script>
+<script src="config.js?v=20261221135944"></script>
+<script src="store.js?v=20261221135944"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -523,7 +523,8 @@ function heureDe(date,id,field){
   var wd=parse(date).getDay();
   if(wd===6){var nb=(d.matin||[]).filter(function(x){return (d.ouvre||[]).indexOf(x)<0});if(nb.length<2)return '7h30';var third=nb.indexOf('e5')>=0?'e5':nb[1];return id===third?'9h30':'7h30'}
   if(id==='e5')return '9h';
-  if(wd===2)return '9h';
+  /* quand Jeremy ouvre (le mardi) : la 2e personne arrive à 9h, sauf Benjamin toujours à 8h30 */
+  if((d.ouvre||[]).indexOf('e5')>=0&&id!=='e4')return '9h';
   return '8h30';
 }
 /* Collectes SMECTOM 2027 (pros) : bacs à sortir la veille. Bleue = papiers (vendredi), verre = mercredi.
