@@ -79,7 +79,19 @@
         localStorage.setItem("acces-equipe", JSON.stringify({ nom: nom, mdp: mdp }));
       });
     },
-    oublier: function () { try { localStorage.removeItem("acces-equipe"); } catch (e) {} }
+    oublier: function () { try { localStorage.removeItem("acces-equipe"); } catch (e) {} },
+    // Demande de congés ou d'heures sup : par le code commun (équipe) ou directement (responsable)
+    demande: function (data) {
+      return mode().then(function (m) {
+        if (m === "editeur") {
+          var id = new Date().toISOString().replace(/\D/g, "").slice(0, 14) + "-" + Math.random().toString(16).slice(2, 8);
+          return db.doc("demandes/" + id).set(Object.assign({}, data, { statut: "attente", cree: new Date().toISOString() }));
+        }
+        var a = acces();
+        if (!a) { showGate(); throw new Error("acces"); }
+        return sb.rpc("envoyer_demande", { p_nom: a.nom, p_mdp: a.mdp, p_data: data }).then(function (r) { if (r.error) throw r.error; });
+      });
+    }
   };
 
   function reloadAll() {

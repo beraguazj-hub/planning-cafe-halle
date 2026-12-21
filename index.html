@@ -79,7 +79,7 @@ main{display:flex;flex-direction:column;gap:12px;padding-top:14px}
 .t-rep{--c:#d93a2b}
 .chip.rep{background:#d93a2b;border-color:#d93a2b;color:#fff}
 .chip.rep.me{background:#d93a2b;border-color:#d93a2b;color:#fff;outline:3px solid #0a5cff;outline-offset:1px}
-.edbar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}.edbar .btn{min-height:30px;padding:3px;font-size:13px}
+.edbar{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}.edbar .btn{min-height:30px;padding:3px;font-size:13px}
 .editing .chip{cursor:pointer;outline:1px dashed color-mix(in srgb,var(--ink) 35%,transparent);outline-offset:1px}
 .acts2{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.acts2 .btn{min-height:42px}
 .acts2 .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -216,6 +216,14 @@ body.wide .wrap{max-width:none}
   .wk{margin:6px 0 3px}
   .foot{margin:16px 0 10px}
 }
+
+.myacts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.myacts .btn{min-height:36px;font-size:13px;padding:4px}
+.dform{display:flex;flex-direction:column;gap:8px}.dform label{display:flex;flex-direction:column;gap:3px;font-weight:600;font-size:13px}
+.dform input{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.dem{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.dem .t{font-weight:700}.dem .s{font-size:12px;color:var(--muted)}.dem .a{display:flex;gap:6px}.dem .a .btn{flex:1}
+.dem.ok{border-left:4px solid var(--c-midi)}.dem.ko{border-left:4px solid #d93a2b;opacity:.75}
+#btn-dem.has{background:#d93a2b;color:#fff;border-color:#d93a2b}
 </style>
 </head>
 <body>
@@ -226,7 +234,7 @@ body.wide .wrap{max-width:none}
   </div>
   <div class="nav"><button class="btn" id="prev" type="button" aria-label="Précédent">‹</button><div class="range" id="range"></div><button class="btn" id="next" type="button" aria-label="Suivant">›</button></div>
   <div class="tabs"><button class="btn" id="tab-mois" type="button">Mois</button><button class="btn" id="tab-semaine" type="button">Semaine</button><button class="btn" id="tab-jour" type="button">Jour</button><button class="btn" id="tab-tableau" type="button">Tableau</button></div>
-  <div class="edbar" id="edbar" hidden><button class="btn" id="btn-undo" type="button">↶ Annuler</button><button class="btn" id="btn-conges" type="button">Congés</button><button class="btn" id="btn-team2" type="button">Équipe</button><button class="btn" id="btn-heures" type="button">Heures</button></div>
+  <div class="edbar" id="edbar" hidden><button class="btn" id="btn-undo" type="button">↶ Annuler</button><button class="btn" id="btn-conges" type="button">Congés</button><button class="btn" id="btn-team2" type="button">Équipe</button><button class="btn" id="btn-heures" type="button">Heures</button><button class="btn" id="btn-dem" type="button">Demandes</button></div>
 </div></header>
 <div class="wrap"><main id="main"><div class="hint">Chargement du planning…</div></main></div>
 <div id="sheet" hidden><div class="panel" id="panel" role="dialog" aria-modal="true" aria-label="Équipe"></div></div>
@@ -250,8 +258,8 @@ body.wide .wrap{max-width:none}
   <div class="hint" style="margin:0;font-size:13px">La première fois, choisissez votre mot de passe ici : l’accès se crée tout seul. Ensuite vous restez connecté sur cet appareil.</div>
 </form></div>
 <script src="supabase.js"></script>
-<script src="config.js?v=7"></script>
-<script src="store.js?v=6"></script>
+<script src="config.js?v=8"></script>
+<script src="store.js?v=7"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -576,7 +584,8 @@ function myBlock(){
     var lbl=i===0?'Aujourd’hui':i===1?'Demain':JOURS[dt.getDay()]+' '+dt.getDate();
     rows.push(el('div',{class:'myr'+(i===0?' td':'')},el('span',{text:lbl}),el('span',{class:'w'+(off?' rp':''),text:w.charAt(0).toUpperCase()+w.slice(1)+(h?' · '+h:'')})));
   }
-  return el('section',{class:'myb'},el('h2',{text:'Mes 7 prochains jours · '+nameOf(me)}),rows);
+  return el('section',{class:'myb'},el('h2',{text:'Mes 7 prochains jours · '+nameOf(me)}),rows,
+    el('div',{class:'myacts'},el('button',{class:'btn',type:'button',text:'Demander des congés',onclick:function(){openDemande('conge')}}),el('button',{class:'btn',type:'button',text:'Déclarer des heures sup',onclick:function(){openDemande('hs')}})));
 }
 function rangeLabel(mon){
   var a=parse(mon),b=parse(addDays(mon,6));
@@ -757,7 +766,7 @@ function openHeures(){
       i.addEventListener('change',function(){var p={};p[field]=i.value===''?0:+i.value;db.doc('paie/'+docId).set(Object.assign({},paie[docId]||{},p)).catch(function(){toast('Refusé.')})});return i}
     var head=el('tr',{},['','Heures','Contrat','En plus','€/h','Forfait','Espèces'].map(function(t){return el('th',{text:t})}));
     emps.forEach(function(e){
-      var p=paie[e.id]||{},hrs=0;for(var i=1;i<=nb;i++)hrs+=dureeDe(fmt(new Date(y,m,i)),e.id);
+      var p=paie[e.id]||{},hrs=0;for(var i=1;i<=nb;i++)hrs+=dureeDe(fmt(new Date(y,m,i)),e.id);hrs+=+((p.hs||{})[key]||0);
       var plus=p.contrat?Math.max(0,hrs-p.contrat):0,esp=Math.max(p.forfait||0,plus*(p.tarif||0));tot+=esp;
       rows.push(el('tr',{},el('td',{text:e.nom}),el('td',{text:num(hrs)}),el('td',{},inp(e.id,'contrat',p.contrat)),el('td',{text:num(plus)}),el('td',{},inp(e.id,'tarif',p.tarif)),el('td',{},inp(e.id,'forfait',p.forfait)),el('td',{text:num(esp)+' €'})));
     });
@@ -769,7 +778,7 @@ function openHeures(){
     });
     rows.push(el('tr',{class:'tot'},el('td',{text:'Total espèces'}),el('td'),el('td'),el('td'),el('td'),el('td'),el('td',{text:num(tot)+' €'})));
     panel.replaceChildren(el('h2',{text:'Heures et paie · '+MOIS[m]+' '+y}),
-      el('div',{class:'hint',style:'margin:0',text:'Visible par toi seul. Calculé en direct depuis le planning (pause de 30 min déduite l’après-midi). Un jour de congé payé compte 1/6 des heures de la semaine du contrat, sauf le dimanche : une semaine de congé = une semaine de contrat. Pour la cuisine et les autres, tape les heures sup du mois dans « En plus ».'}),
+      el('div',{class:'hint',style:'margin:0',text:'Visible par toi seul. Calculé en direct depuis le planning (pause de 30 min déduite l’après-midi). Un jour de congé payé compte 1/6 des heures de la semaine du contrat, sauf le dimanche : une semaine de congé = une semaine de contrat. Les heures sup validées dans Demandes sont ajoutées aux heures du mois. Pour la cuisine et les autres, tape les heures sup du mois dans « En plus ».'}),
       paieLoaded?el('div',{style:'overflow-x:auto'},el('table',{class:'ht'},el('thead',{},head),el('tbody',{},rows))):el('div',{class:'hint',text:'Chargement…'}),
       el('button',{class:'btn',type:'button',text:'Fermer',onclick:closeTeam}));
   }
@@ -786,6 +795,66 @@ $('btn-team2').addEventListener('click',function(){if(db)openTeam()});
 $('btn-undo').addEventListener('click',undo);
 $('btn-conges').addEventListener('click',function(){if(db)openConges()});
 $('btn-heures').addEventListener('click',function(){if(db&&isEditor)openHeures()});
+/* ---------- demandes de l'équipe (congés, heures sup) ---------- */
+var demandes={};
+function fmtD(s){var d=parse(s);return JOURS[d.getDay()].slice(0,3)+'. '+d.getDate()+' '+MOIS_C[d.getMonth()]}
+function openDemande(type){
+  if(!me){toast('Choisis d’abord ton prénom en haut (« Je suis… »).');return}
+  var panel=$('panel'),err=el('div',{class:'s',style:'color:#c0392b;min-height:1em'}),t=todayStr(),f;
+  var note=el('input',{type:'text',placeholder:'Message (facultatif)',maxlength:'200'});
+  if(type==='conge'){
+    var du=el('input',{type:'date',value:addDays(t,7),min:t}),au=el('input',{type:'date',value:addDays(t,7),min:t});
+    du.addEventListener('change',function(){if(au.value<du.value)au.value=du.value});
+    f=[el('label',{},'Du',du),el('label',{},'Au (inclus)',au),el('label',{},'Message',note)];
+    var get=function(){if(!du.value||!au.value||au.value<du.value)return null;return{type:'conge',emp:me,du:du.value,au:au.value,note:note.value.trim()}};
+  }else{
+    var jr=el('input',{type:'date',value:t,max:t}),hh=el('input',{type:'number',step:'0.25',min:'0.25',max:'12',placeholder:'ex. 1,5',inputmode:'decimal'});
+    f=[el('label',{},'Jour',jr),el('label',{},'Heures sup (ex. 1,5 = 1h30)',hh),el('label',{},'Message',note)];
+    var get=function(){var h=parseFloat(String(hh.value).replace(',','.'));if(!jr.value||!(h>0&&h<=12))return null;return{type:'hs',emp:me,date:jr.value,heures:h,note:note.value.trim()}};
+  }
+  var send=el('button',{class:'btn on',type:'submit',text:'Envoyer à Jeremy'});
+  var form=el('form',{class:'dform'},f,err,el('div',{class:'acts2',style:'grid-template-columns:1fr 1fr'},el('button',{class:'btn',type:'button',text:'Annuler',onclick:closeTeam}),send));
+  form.addEventListener('submit',function(e){e.preventDefault();var d=get();if(!d){err.textContent='Vérifie les dates et les heures.';return}
+    send.disabled=true;err.textContent='Envoi…';
+    planningAcces.demande(d).then(function(){closeTeam();toast(type==='conge'?'Demande de congés envoyée.':'Heures sup envoyées.')})
+    .catch(function(){send.disabled=false;err.textContent='Envoi impossible. Réessaie.'})});
+  panel.replaceChildren(el('h2',{text:(type==='conge'?'Demande de congés':'Heures sup')+' · '+nameOf(me)}),form);
+  $('sheet').hidden=false;
+}
+function enAttente(){return Object.keys(demandes).filter(function(k){return demandes[k].statut==='attente'})}
+function majBtnDem(){var b=$('btn-dem');if(!b)return;var n=enAttente().length;b.textContent=n?'Demandes ('+n+')':'Demandes';b.classList.toggle('has',!!n)}
+function decide(id,ok){
+  var d=clone(demandes[id]);if(!d||d.statut!=='attente')return;
+  var p;
+  if(ok&&d.type==='conge'){
+    for(var c=d.du;c<=d.au;c=addDays(c,1)){var n=clone(days[c]);rmAll(n,d.emp,true);n.vacances=(n.vacances||[]).filter(function(x){return x!==d.emp}).concat([d.emp]);setDay(c,n)}
+    p=Promise.resolve();
+  }else if(ok&&d.type==='hs'){
+    var key=d.date.slice(0,7),o=clone(paie[d.emp]);o.hs=o.hs||{};o.hs[key]=Math.round(((o.hs[key]||0)+(+d.heures||0))*100)/100;
+    p=db.doc('paie/'+d.emp).set(o);
+  }else p=Promise.resolve();
+  d.statut=ok?(d.type==='conge'?'accepte':'valide'):'refuse';d.decide=new Date().toISOString();
+  p.then(function(){return db.doc('demandes/'+id).set(d)}).then(function(){toast(ok?'Validé.':'Refusé.');render()}).catch(function(){toast('Refusé par la base.')});
+}
+function openDemandes(){
+  var panel=$('panel');
+  function draw(){
+    var ids=Object.keys(demandes).sort().reverse(),att=ids.filter(function(k){return demandes[k].statut==='attente'}),old=ids.filter(function(k){return demandes[k].statut!=='attente'}).slice(0,15);
+    function card(k){var d=demandes[k],nm=nameOf(d.emp)||'?';
+      var t=d.type==='conge'?('Congés · '+nm+' · '+(d.du===d.au?fmtD(d.du):'du '+fmtD(d.du)+' au '+fmtD(d.au))):('Heures sup · '+nm+' · '+fmtD(d.date)+' · '+String(d.heures).replace('.',',')+' h');
+      var st={attente:'En attente',accepte:'Acceptée',valide:'Validée',refuse:'Refusée'}[d.statut]||d.statut;
+      return el('div',{class:'dem'+(d.statut==='refuse'?' ko':d.statut==='attente'?'':' ok')},el('span',{class:'t',text:t}),d.note?el('span',{text:'« '+d.note+' »'}):null,el('span',{class:'s',text:st+' · envoyée le '+String(d.cree||'').slice(0,10).split('-').reverse().join('/')}),
+        d.statut==='attente'?el('div',{class:'a'},el('button',{class:'btn on',type:'button',text:d.type==='conge'?'Accepter':'Valider',onclick:function(){decide(k,true)}}),el('button',{class:'btn',type:'button',text:'Refuser',onclick:function(){decide(k,false)}})):null)}
+    panel.replaceChildren(el('div',{style:'display:contents'},el('h2',{text:'Demandes de l’équipe'}),
+      el('div',{class:'hint',style:'margin:0',text:'Accepter des congés les inscrit au planning. Valider des heures sup les ajoute à « En plus » du mois dans Heures. Visible par toi seul.'}),
+      att.length?att.map(card):el('div',{class:'s',text:'Aucune demande en attente.'}),
+      old.length?el('h2',{style:'font-size:15px',text:'Déjà traitées'}):null,old.map(card),
+      el('button',{class:'btn',type:'button',text:'Fermer',onclick:closeTeam})));
+  }
+  panel._draw=draw;draw();$('sheet').hidden=false;
+}
+$('btn-dem').addEventListener('click',function(){if(db&&isEditor)openDemandes()});
+
 $('tab-mois').addEventListener('click',function(){go('mois',state.date,true)});
 $('tab-tableau').addEventListener('click',function(){go('tableau',state.date,true)});
 $('tab-semaine').addEventListener('click',function(){go('semaine',state.date,true)});
@@ -810,7 +879,7 @@ var timer=setTimeout(function(){
 },10000);
 (async function(){
   try{db=await claude.use('db')}catch(e){db=null}
-  (async function(){try{uapi=await claude.use('user');if(!uapi)return;isEditor=!!(await uapi.canEdit());if(isEditor&&db)db.collection('paie').onSnapshot(function(sn){var o={};sn.docs.forEach(function(x){o[x.id]=x.data()});paie=o;paieLoaded=true;var p=$('panel');if(p&&p._draw&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))p._draw()},function(){});var p=await uapi.me();var em=p&&p.email?String(p.email).trim().toLowerCase():'';if(em)myHash=await sha(em);render()}catch(e){}})();
+  (async function(){try{uapi=await claude.use('user');if(!uapi)return;isEditor=!!(await uapi.canEdit());if(isEditor&&db)db.collection('demandes').onSnapshot(function(sn){var o={};sn.docs.forEach(function(x){o[x.id]=x.data()});demandes=o;majBtnDem();var p=$('panel');if(p&&p._draw&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))p._draw()},function(){});if(isEditor&&db)db.collection('paie').onSnapshot(function(sn){var o={};sn.docs.forEach(function(x){o[x.id]=x.data()});paie=o;paieLoaded=true;var p=$('panel');if(p&&p._draw&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))p._draw()},function(){});var p=await uapi.me();var em=p&&p.email?String(p.email).trim().toLowerCase():'';if(em)myHash=await sha(em);render()}catch(e){}})();
   if(!db){clearTimeout(timer);render();return}
   function fail(){loadError='Impossible de lire le planning. Demandez qu’on vous donne l’accès.';render()}
   db.collection('equipe').onSnapshot(function(s){
