@@ -74,6 +74,7 @@ main{display:flex;flex-direction:column;gap:12px;padding-top:14px}
 .ob span{border-radius:6px;padding:1px 7px;font-size:13px;font-weight:600}
 .ob .rep{background:#d93a2b;color:#fff}
 .ob .ani{background:color-mix(in srgb,var(--c-soir) 30%,var(--card));border:1px solid var(--c-soir);color:var(--ink)}
+.ob .pbl{background:#1f5fd1;color:#fff}.ob .pvr{background:#2f7d4f;color:#fff}
 .ob .fer{background:color-mix(in srgb,var(--muted) 25%,var(--card));color:var(--ink)}
 .tt .ob span{font-size:11px;padding:1px 5px}
 .t-rep{--c:#d93a2b}
@@ -283,7 +284,7 @@ body.wide .wrap{max-width:none}
 </form></div>
 <script>
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
-var APP_VERSION='20261221131934';
+var APP_VERSION='20261221133052';
 (function(){
   var busy=false;
   function check(){
@@ -302,8 +303,8 @@ var APP_VERSION='20261221131934';
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 <script src="supabase.js"></script>
-<script src="config.js?v=20261221131934"></script>
-<script src="store.js?v=20261221131934"></script>
+<script src="config.js?v=20261221133052"></script>
+<script src="store.js?v=20261221133052"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -484,6 +485,17 @@ function heureDe(date,id,field){
   if(wd===2)return '9h';
   return '8h30';
 }
+/* Collectes SMECTOM 2027 (pros) : bacs à sortir la veille. Bleue = papiers (vendredi), verre = mercredi.
+   Avril : la feuille indique des jeudis (1, 8, 15, 22, 29) ; on suit la feuille. */
+var COLLECTES={bleue:['2027-01-29','2027-02-26','2027-03-26','2027-04-23','2027-05-21','2027-06-18','2027-07-16','2027-08-13','2027-09-10','2027-10-08','2027-11-05','2027-12-03','2027-12-31'],
+  verre:(function(){var m={1:[6,13,20,27],2:[3,10,17,24],3:[3,10,17,24,31],4:[1,8,15,22,29],5:[5,12,19,26],6:[2,9,16,23,30],7:[7,14,21,28],8:[4,11,18,25],9:[1,8,15,22,29],10:[6,13,20,27],11:[3,10,17,24],12:[1,8,15,22,29]},o=[];
+    Object.keys(m).forEach(function(k){m[k].forEach(function(d){o.push('2027-'+String(k).padStart(2,'0')+'-'+String(d).padStart(2,'0'))})});return o})()};
+function poubNodes(date){
+  var lendemain=addDays(date,1),out=[];
+  if(COLLECTES.bleue.indexOf(lendemain)>=0)out.push(el('span',{class:'pbl',text:'Sortir poubelle bleue'}));
+  if(COLLECTES.verre.indexOf(lendemain)>=0)out.push(el('span',{class:'pvr',text:'Sortir poubelle verre'}));
+  return out.length?el('div',{class:'ob'},out):null;
+}
 function obsNodes(t){
   var w=el('div',{class:'ob'});
   String(t).split(/\s*·\s*|\n+/).forEach(function(x){x=x.trim();if(!x)return;
@@ -518,7 +530,7 @@ function dayCard(date){
   }
   var rr=reposRow(date);if(rr)card.append(el('div',{class:'row t-rep'},el('span',{class:'lab'},el('i'),'Repos / congé'),rr));
   if(false)card.append(el('div',{class:'row t-vac'},el('span',{class:'lab'},el('i'),'Congés'),chips(date,d.vacances,'vacances')));
-  if(d.obs)card.append(el('div',{class:'row t-obs'},el('span',{class:'lab'},el('i'),'Obs.'),obsNodes(d.obs)));
+  var pb=poubNodes(date);if(d.obs||pb)card.append(el('div',{class:'row t-obs'},el('span',{class:'lab'},el('i'),'Obs.'),el('div',{},pb,d.obs?obsNodes(d.obs):null)));
   return card;
 }
 function empBox(date,title,field,cls){
@@ -557,7 +569,7 @@ function hoursBox(date){
 }
 function box(cls,title,extra){
   var b=el('section',{class:'box '+cls},el('h2',{},title,extra?el('span',{text:extra}):null));
-  for(var i=3;i<arguments.length;i++)b.append(arguments[i]);
+  for(var i=3;i<arguments.length;i++)if(arguments[i]!=null)b.append(arguments[i]);
   return b;
 }
 function dayView(date){
@@ -566,7 +578,7 @@ function dayView(date){
   TEAMS.forEach(function(t){if(t.k==='midi'&&!editing){var mi=midiShown(date);if(mi.length)wrap.append(box(t.c,t.n,null,chips(date,mi,'midi')));return}wrap.append(box(t.c,t.n,null,empBox(date,t.n,t.k)))});
   wrap.append(box('t-matin','Ouvre (o)',null,empBox(date,'Ouverture','ouvre')));
   if(editing)wrap.append(box('t-prevu','Horaires à côté du nom',null,hoursBox(date)));
-  wrap.append(box('t-obs','Observations',null,textBox(date,'obs','Une info par ligne : « Repos : Jp », « Karaoké 22h »…')));
+  wrap.append(box('t-obs','Observations',null,poubNodes(date),textBox(date,'obs','Une info par ligne : « Repos : Jp », « Karaoké 22h »…')));
   if(!editing){var rr=reposRow(date);if(rr)wrap.append(box('t-rep','Repos / congé',null,rr))}
   if(editing)wrap.append(box('t-vac','Congés (à cocher)',null,empBox(date,'Congés','vacances')));
   return wrap;
@@ -625,7 +637,7 @@ function tableWeek(mon){
   t.append(el('thead',{},hr));var tb=el('tbody');
   var lines=TEAMS.filter(function(x){return x.k!=='midi'||ds.some(function(c){return midiShown(c).length})}).map(function(x){return {n:{matin:'MATIN',aprem:'A-M',midi:'MIDI'}[x.k]||x.n,c:x.c,f:function(c){var ids=x.k==='midi'?midiShown(c):(day(c)[x.k]||[]);return ids.length?chips(c,ids,x.k):''}}});
   if(false)lines.push({n:'Soirée',c:'t-soir',f:function(c){var d=day(c);var o=[];if(d.soiree_equipe&&d.soiree_equipe.length)o.push(chips(c,d.soiree_equipe,'soiree_equipe'));if(d.soiree_note)o.push(el('div',{class:'note',text:d.soiree_note}));return o}});
-  lines.push({n:'OBS.',c:'t-obs',f:function(c){var o=day(c).obs,r=reposRow(c),out=[];if(r)out.push(r);if(o)out.push(obsNodes(o));return out.length?out:''}});
+  lines.push({n:'OBS.',c:'t-obs',f:function(c){var o=day(c).obs,r=reposRow(c),pb=poubNodes(c),out=[];if(r)out.push(r);if(pb)out.push(pb);if(o)out.push(obsNodes(o));return out.length?out:''}});
   lines.forEach(function(L){var tr=el('tr',{class:L.c},el('td',{class:'lab',text:L.n}));ds.forEach(function(c){tr.append(el('td',{},L.f(c)))});tb.append(tr)});
   t.append(tb);SHORTN=false;return el('div',{class:'tw'},t);
 }
