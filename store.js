@@ -19,15 +19,69 @@
     }) };
     (subs[coll] || []).forEach(function (s) { try { s.ok(snap); } catch (e) { console.error(e); } });
   }
+  // Mode : "editeur" (connecté, lecture directe + direct) ou "equipe" (code commun, lecture par la fonction lire_planning)
+  var modeP = null;
+  function mode() {
+    if (!modeP) modeP = sb.auth.getSession().then(function (s) {
+      if (!s.data.session) return "equipe";
+      return sb.rpc("est_editeur").then(function (r) { return !r.error && r.data === true ? "editeur" : "equipe"; });
+    });
+    return modeP;
+  }
+  function acces() {
+    try { return JSON.parse(localStorage.getItem("acces-equipe") || "null"); } catch (e) { return null; }
+  }
+  var teamP = null;
+  function loadTeam() {
+    if (teamP) return teamP;
+    var a = acces();
+    if (!a) { showGate(); return Promise.reject({ code: "ACCES" }); }
+    teamP = sb.rpc("lire_planning", { p_nom: a.nom, p_mdp: a.mdp }).then(function (r) {
+      teamP = null;
+      if (r.error) {
+        if (/acces/i.test(r.error.message || "")) { try { localStorage.removeItem("acces-equipe"); } catch (e) {} showGate(); }
+        throw r.error;
+      }
+      var by = {};
+      r.data.forEach(function (row) { (by[row.coll] = by[row.coll] || {})[row.id] = row.data || {}; });
+      Object.keys(subs).forEach(function (c) {
+        var next = by[c] || {};
+        if (JSON.stringify(next) !== JSON.stringify(cache[c] || null)) { cache[c] = next; emit(c); }
+      });
+    }, function (e) { teamP = null; throw e; });
+    return teamP;
+  }
   function load(coll) {
-    return sb.from("docs").select("id,data").eq("coll", coll).then(function (r) {
-      if (r.error) throw r.error;
-      var m = {};
-      r.data.forEach(function (row) { m[row.id] = row.data || {}; });
-      cache[coll] = m;
-      emit(coll);
+    return mode().then(function (m) {
+      if (m === "equipe") return loadTeam();
+      ensureChannel();
+      return sb.from("docs").select("id,data").eq("coll", coll).then(function (r) {
+        if (r.error) throw r.error;
+        var mm = {};
+        r.data.forEach(function (row) { mm[row.id] = row.data || {}; });
+        cache[coll] = mm;
+        emit(coll);
+      });
     });
   }
+  // L'équipe n'a pas le direct : on relit toutes les minutes.
+  setInterval(function () {
+    mode().then(function (m) { if (m === "equipe" && document.visibilityState === "visible") loadTeam().catch(function () {}); });
+  }, 60000);
+  function showGate() {
+    var g = document.getElementById("gate");
+    if (g) { g.hidden = false; var n = document.getElementById("gate-nom"); if (n) n.focus(); }
+  }
+  window.planningAcces = {
+    entrer: function (nom, mdp) {
+      return sb.rpc("lire_planning", { p_nom: nom, p_mdp: mdp }).then(function (r) {
+        if (r.error) throw r.error;
+        localStorage.setItem("acces-equipe", JSON.stringify({ nom: nom, mdp: mdp }));
+      });
+    },
+    oublier: function () { try { localStorage.removeItem("acces-equipe"); } catch (e) {} }
+  };
+
   function reloadAll() {
     Object.keys(subs).forEach(function (c) { load(c).catch(function () {}); });
   }
@@ -85,7 +139,6 @@
       return {
         onSnapshot: function (ok, ko) {
           (subs[coll] = subs[coll] || []).push({ ok: ok, ko: ko || function () {} });
-          ensureChannel();
           load(coll).catch(function (e) { console.error(e); (ko || function () {})(e); });
           return function () {};
         }

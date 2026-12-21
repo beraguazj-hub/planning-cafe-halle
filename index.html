@@ -187,6 +187,12 @@ body.wide .wrap{max-width:none}
 #login .err{color:#c0392b;font-size:14px;min-height:1em}
 .foot{text-align:center;margin:28px 0 20px}
 .foot button{background:none;border:0;color:var(--muted);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
+
+#gate{position:fixed;inset:0;background:var(--paper);display:flex;align-items:center;justify-content:center;z-index:55;padding:16px}
+#gate[hidden]{display:none}
+#gate form{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:22px;width:100%;max-width:320px;display:flex;flex-direction:column;gap:10px}
+#gate input{padding:12px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px;background:var(--paper);color:var(--ink)}
+#gate .err{color:#c0392b;font-size:14px;min-height:1em}
 </style>
 </head>
 <body>
@@ -203,6 +209,15 @@ body.wide .wrap{max-width:none}
 <div id="sheet" hidden><div class="panel" id="panel" role="dialog" aria-modal="true" aria-label="Équipe"></div></div>
 <div id="toast" role="status" hidden></div>
 <div class="wrap foot"><button type="button" id="btn-login">Espace responsable</button></div>
+<div id="gate" hidden><form id="gate-form">
+  <strong style="font-family:var(--display);font-size:22px">Planning</strong>
+  <span style="color:var(--muted)">Café de la Halle</span>
+  <input type="text" id="gate-nom" placeholder="Identifiant" autocomplete="username" autocapitalize="none" required>
+  <input type="password" id="gate-mdp" placeholder="Mot de passe" autocomplete="current-password" required>
+  <div class="err" id="gate-err"></div>
+  <button class="btn on" type="submit">Entrer</button>
+  <button type="button" id="gate-resp" style="background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer">Espace responsable</button>
+</form></div>
 <div id="login" hidden><form id="login-form">
   <strong>Espace responsable</strong>
   <input type="email" id="login-email" placeholder="Votre e-mail" autocomplete="username" required>
@@ -212,8 +227,20 @@ body.wide .wrap{max-width:none}
   <div class="hint" style="margin:0;font-size:13px">La première fois, choisissez votre mot de passe ici : l’accès se crée tout seul. Ensuite vous restez connecté sur cet appareil.</div>
 </form></div>
 <script src="supabase.js"></script>
-<script src="config.js?v=3"></script>
-<script src="store.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="store.js?v=4"></script>
+<script>
+(function(){
+  var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
+  f.addEventListener('submit',function(e){
+    e.preventDefault();err.textContent='…';
+    planningAcces.entrer(document.getElementById('gate-nom').value.trim(),document.getElementById('gate-mdp').value)
+      .then(function(){location.reload()})
+      .catch(function(){err.textContent='Identifiant ou mot de passe incorrect.'});
+  });
+  document.getElementById('gate-resp').addEventListener('click',function(){document.getElementById('login').hidden=false;document.getElementById('login-email').focus()});
+})();
+</script>
 <script>
 (function(){
   var b=document.getElementById('btn-login'),box=document.getElementById('login'),f=document.getElementById('login-form'),err=document.getElementById('login-err');
@@ -562,7 +589,7 @@ function render(){
 }
 function renderSoon(){
   var a=document.activeElement;
-  if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')&&!a.closest('#login')){pending=true;return}
+  if(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT')&&!a.closest('#login,#gate')){pending=true;return}
   render();
 }
 document.addEventListener('focusout',function(){setTimeout(function(){var a=document.activeElement;if(pending&&!(a&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'))){pending=false;render()}},50)});
