@@ -87,6 +87,27 @@ main{display:flex;flex-direction:column;gap:12px;padding-top:14px}
 .acts2 .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .hsr summary{cursor:pointer;font-weight:700;padding:6px 0}.hsr h3{font-size:14px;margin:10px 0 2px}.hsr td.pv{color:var(--muted);text-align:left}.hsr td:last-child{text-align:left;font-size:12px}
 .mys{margin-top:10px;font-size:14px}.mys h3{font-size:14px;margin:0 0 4px}.mys .myr span:last-child{text-align:right}
+.panel.full{max-width:none;max-height:100%;height:100%;border-radius:0;padding:12px 16px 24px}
+.hfull{display:flex;flex-direction:column;gap:12px}
+.hnav{display:flex;align-items:center;gap:8px;position:sticky;top:-12px;background:var(--paper);padding:6px 0;z-index:2}.hnav h2{flex:1;text-align:center;margin:0;font-size:20px}.hnav .btn{min-width:44px}
+.htot{display:flex;justify-content:space-between;align-items:baseline;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:16px}.htot b{font-size:26px}
+.hgrid2{display:grid;gap:12px}@media (min-width:1100px){.hgrid2{grid-template-columns:3fr 2fr;align-items:start}}
+.hcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 10px;overflow-x:auto}
+.ht2{font-size:15px}.ht2 th{font-size:12px;color:var(--muted);font-weight:700;vertical-align:bottom}.ht2 td{padding:8px 6px}.ht2 .nm2{font-weight:800}.ht2 .big{font-weight:700;font-size:16px}.ht2 .plus{color:#2f7d4f}.ht2 .esp{font-size:17px}
+.ht2 input{width:72px;font-size:15px;padding:5px 6px}
+.hsub{margin:6px 0 0;font-size:17px}
+.ht2 td,.ht2 th{white-space:nowrap}
+@media (max-width:600px){.ht2{font-size:13px}.ht2 input{width:54px;font-size:13px}.ht2 .big,.ht2 .esp{font-size:14px}.hnav h2{font-size:16px}.htot b{font-size:22px}}
+.gwrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px}
+.gmois{border-collapse:separate;border-spacing:2px;width:100%;table-layout:fixed;min-width:900px}
+.gmois th{font-size:11px;font-weight:600;color:var(--muted);padding:2px 0}.gmois th span{display:block;font-size:10px}.gmois th b{display:block;font-size:13px;color:var(--ink)}
+.gmois th.gn,.gmois td.gn{width:96px;text-align:left;font-weight:800;font-size:14px;color:var(--ink);padding-left:4px}
+.gmois th.gt,.gmois td.gt{width:64px;text-align:right;font-weight:800;font-size:14px;padding-right:4px}
+.gmois td{text-align:center;vertical-align:top;border-radius:6px;padding:3px 0;height:44px;background:color-mix(in srgb,var(--line) 35%,transparent)}
+.gmois td.dim,.gmois th.dim{background:color-mix(in srgb,var(--line) 70%,transparent)}
+.gmois td.g-ok{background:color-mix(in srgb,var(--c-midi) 18%,var(--card))}.gmois td.g-cp{background:color-mix(in srgb,var(--c-vac) 30%,var(--card))}.gmois td.g-re .cd{color:#d93a2b}
+.gmois .cd{display:block;font-weight:800;font-size:12px;line-height:1.2}.gmois .hh{display:block;font-size:11px;color:var(--muted)}.gmois .hs{display:block;font-size:11px;font-weight:800;color:#fff;background:#2f7d4f;border-radius:4px;margin:1px 2px 0}
+.gmois tr.gc td.gn{color:var(--muted)}
 .ht{border-collapse:collapse;width:100%;font-size:13px}.ht th,.ht td{padding:5px 4px;border-bottom:1px solid var(--line,#ddd);text-align:right}.ht th:first-child,.ht td:first-child{text-align:left}
 .ht input{width:64px;padding:3px 5px;font:inherit;text-align:right;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--card);color:var(--ink)}
 .ht tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
@@ -285,7 +306,7 @@ body.wide .wrap{max-width:none}
 </form></div>
 <script>
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
-var APP_VERSION='20261221134436';
+var APP_VERSION='20261221134648';
 (function(){
   var busy=false;
   function check(){
@@ -304,8 +325,8 @@ var APP_VERSION='20261221134436';
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 <script src="supabase.js"></script>
-<script src="config.js?v=20261221134436"></script>
-<script src="store.js?v=20261221134436"></script>
+<script src="config.js?v=20261221134648"></script>
+<script src="store.js?v=20261221134648"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -873,34 +894,68 @@ function dureeDe(date,id){
 }
 function openHeures(){
   var panel=$('panel');
-  var dm=parse(state.date),y=dm.getFullYear(),m=dm.getMonth(),key=y+'-'+String(m+1).padStart(2,'0');
+  var dm=parse(state.date),y=dm.getFullYear(),m=dm.getMonth();
+  panel.classList.add('full');
+  function num(v){return String(Math.round(v*100)/100).replace('.',',')}
   function draw(){
-    var nb=new Date(y,m+1,0).getDate(),rows=[],tot=0;
-    function num(v){return Math.round(v*100)/100}
-    function inp(docId,field,val){var i=el('input',{type:'number',step:'0.01',value:val==null?'':val,'aria-label':field});
+    var key=y+'-'+String(m+1).padStart(2,'0'),nb=new Date(y,m+1,0).getDate(),rows=[],tot=0,dates=[];
+    for(var i=1;i<=nb;i++)dates.push(fmt(new Date(y,m,i)));
+    /* heures sup déclarées, par personne et par jour */
+    var hsJ={};Object.keys(demandes).forEach(function(k){var d=demandes[k];if(d.type!=='hs'||d.statut==='refuse'||String(d.date||'').slice(0,7)!==key)return;
+      var o=hsJ[d.emp]=hsJ[d.emp]||{};o[d.date]=(o[d.date]||0)+(+d.heures||0)});
+    function inp(docId,field,val,step){var i=el('input',{type:'number',step:step||'0.01',value:val==null?'':val,'aria-label':field});
       i.addEventListener('change',function(){var p={};p[field]=i.value===''?0:+i.value;db.doc('paie/'+docId).set(Object.assign({},paie[docId]||{},p)).catch(function(){toast('Refusé.')})});return i}
-    var head=el('tr',{},['','Heures','Contrat','En plus','€/h','Forfait','Espèces'].map(function(t){return el('th',{text:t})}));
+    /* 1. tableau de paie */
+    var head=el('tr',{},['Salle','Heures du mois','Contrat','Heures en plus','€ / h','Forfait','Espèces'].map(function(t){return el('th',{text:t})}));
     emps.forEach(function(e){
-      var p=paie[e.id]||{},hrs=0;for(var i=1;i<=nb;i++)hrs+=dureeDe(fmt(new Date(y,m,i)),e.id);hrs+=+((p.hs||{})[key]||0);
+      var p=paie[e.id]||{},hrs=0;dates.forEach(function(c){hrs+=dureeDe(c,e.id)});hrs+=+((p.hs||{})[key]||0);
       var plus=p.contrat?Math.max(0,hrs-p.contrat):0,esp=Math.max(p.forfait||0,plus*(p.tarif||0));tot+=esp;
-      rows.push(el('tr',{},el('td',{text:e.nom}),el('td',{text:num(hrs)}),el('td',{},inp(e.id,'contrat',p.contrat)),el('td',{text:num(plus)}),el('td',{},inp(e.id,'tarif',p.tarif)),el('td',{},inp(e.id,'forfait',p.forfait)),el('td',{text:num(esp)+' €'})));
+      rows.push(el('tr',{},el('td',{class:'nm2',text:e.nom}),el('td',{class:'big',text:num(hrs)+' h'}),el('td',{},inp(e.id,'contrat',p.contrat)),el('td',{class:'big'+(plus>0?' plus':''),text:plus?'+ '+num(plus)+' h':'—'}),el('td',{},inp(e.id,'tarif',p.tarif)),el('td',{},inp(e.id,'forfait',p.forfait)),el('td',{class:'big esp',text:num(esp)+' €'})));
     });
-    Object.keys(paie).filter(function(k){return paie[k].autre}).sort().forEach(function(k){
+    var cuis=Object.keys(paie).filter(function(k){return paie[k].autre}).sort(),rowsC=[];
+    cuis.forEach(function(k){
       var p=paie[k],hs=(p.hs||{})[key]||0,esp=(p.forfait||0)+hs*(p.tarif||0);tot+=esp;
       var hi=el('input',{type:'number',step:'0.25',value:hs||'','aria-label':'Heures sup'});
       hi.addEventListener('change',function(){var o=clone(p);o.hs=o.hs||{};o.hs[key]=+hi.value||0;db.doc('paie/'+k).set(o).catch(function(){toast('Refusé.')})});
-      rows.push(el('tr',{},el('td',{text:p.nom}),el('td',{text:'—'}),el('td',{text:'—'}),el('td',{},hi),el('td',{},inp(k,'tarif',p.tarif)),el('td',{},inp(k,'forfait',p.forfait)),el('td',{text:num(esp)+' €'})));
+      rowsC.push(el('tr',{},el('td',{class:'nm2',text:p.nom}),el('td',{text:'9h–15h lun.–sam.'}),el('td',{},hi),el('td',{},inp(k,'tarif',p.tarif)),el('td',{},inp(k,'forfait',p.forfait)),el('td',{class:'big esp',text:num(esp)+' €'})));
     });
-    rows.push(el('tr',{class:'tot'},el('td',{text:'Total espèces'}),el('td'),el('td'),el('td'),el('td'),el('td'),el('td',{text:num(tot)+' €'})));
-    panel.replaceChildren(el('h2',{text:'Heures et paie · '+MOIS[m]+' '+y}),
-      el('div',{class:'hint',style:'margin:0',text:'Visible par toi seul. Calculé en direct depuis le planning (pause de 30 min déduite l’après-midi). Un jour de congé payé compte 1/6 des heures de la semaine du contrat, sauf le dimanche : une semaine de congé = une semaine de contrat. Les heures sup déclarées par l’équipe s’ajoutent toutes seules au mois (détail jour par jour en bas). Pour la cuisine (9h–15h du lundi au samedi compris dans l’enveloppe), elles vont dans « En plus » et s’ajoutent à l’enveloppe au tarif €/h ; tu peux aussi corriger ce chiffre.'}),
-      paieLoaded?el('div',{style:'overflow-x:auto'},el('table',{class:'ht'},el('thead',{},head),el('tbody',{},rows))):el('div',{class:'hint',text:'Chargement…'}),
+    var headC=el('tr',{},['Cuisine','Horaires','Heures sup du mois','€ / h','Enveloppe','Espèces'].map(function(t){return el('th',{text:t})}));
+    /* 2. le mois jour par jour : ce que dit le planning pour chaque personne */
+    function code(c,id){
+      var d=day(c),w=whereIs(d,id),ou=(d.ouvre||[]).indexOf(id)>=0;
+      if(w==='congé')return {t:'CP',k:'cp'};
+      if(w==='repos'){if(!(d.matin||[]).length&&!(d.aprem||[]).length)return {t:'',k:'fe'};return {t:'R',k:'re'}}
+      var t=w.split(' + ').map(function(x){return x==='matin (o)'?'O':x==='matin'?'M':x==='midi'?'Mi':x==='coupure'?'C':x==='après-midi'?'A':x}).join('+');
+      return {t:t,k:'ok'};
+    }
+    var gh=el('tr',{},el('th',{class:'gn',text:''}),dates.map(function(c){var dt=parse(c);return el('th',{class:dt.getDay()===0?'dim':null},el('span',{text:JOURS[dt.getDay()].charAt(0)}),el('b',{text:String(dt.getDate())}))}),el('th',{class:'gt',text:'Total'}));
+    var gr=emps.map(function(e){var t=+(((paie[e.id]||{}).hs||{})[key]||0);
+      var cells=dates.map(function(c){var x=code(c,e.id),h=dureeDe(c,e.id),hs=(hsJ[e.id]||{})[c]||0;t+=h;
+        return el('td',{class:'g-'+x.k+(parse(c).getDay()===0?' dim':''),title:fmtD(c)+' : '+whereIs(day(c),e.id)+(h?' · '+num(h)+' h':'')+(hs?' · +'+num(hs)+' h sup':'')},
+          el('span',{class:'cd',text:x.t}),h?el('span',{class:'hh',text:num(h)}):null,hs?el('span',{class:'hs',text:'+'+num(hs)}):null)});
+      return el('tr',{},el('td',{class:'gn',text:e.nom}),cells,el('td',{class:'gt',text:num(t)+' h'}))});
+    cuis.forEach(function(k){var t=0;
+      var cells=dates.map(function(c){var hs=(hsJ[k]||{})[c]||0;t+=hs;return el('td',{class:(parse(c).getDay()===0?'dim':'')},hs?el('span',{class:'hs',text:'+'+num(hs)}):null)});
+      gr.push(el('tr',{class:'gc'},el('td',{class:'gn',text:paie[k].nom}),cells,el('td',{class:'gt',text:t?'+'+num(t)+' h':'—'})))});
+    var nav=el('div',{class:'hnav'},
+      el('button',{class:'btn',type:'button',text:'‹',onclick:function(){m--;if(m<0){m=11;y--}draw()}}),
+      el('h2',{text:'Heures et paie · '+MOIS[m]+' '+y}),
+      el('button',{class:'btn',type:'button',text:'›',onclick:function(){m++;if(m>11){m=0;y++}draw()}}),
+      el('button',{class:'btn on',type:'button',text:'Fermer',onclick:closeTeam}));
+    panel.replaceChildren(el('div',{class:'hfull'},nav,
+      el('div',{class:'htot'},el('span',{text:'Total espèces du mois'}),el('b',{text:paieLoaded?num(tot)+' €':'…'})),
+      paieLoaded?el('div',{class:'hgrid2'},
+        el('div',{class:'hcard'},el('table',{class:'ht ht2'},el('thead',{},head),el('tbody',{},rows))),
+        cuis.length?el('div',{class:'hcard'},el('table',{class:'ht ht2'},el('thead',{},headC),el('tbody',{},rowsC))):null):el('div',{class:'hint',text:'Chargement…'}),
+      el('h3',{class:'hsub',text:'Le mois jour par jour (d’après le planning)'}),
+      el('div',{class:'hint',style:'margin:0',text:'O ouverture · M matin · Mi midi · A après-midi · C coupure · CP congé payé · R repos. Sous la lettre : les heures comptées. En vert : les heures sup déclarées.'}),
+      el('div',{class:'gwrap'},el('table',{class:'gmois'},el('thead',{},gh),el('tbody',{},gr))),
       hsRecap(key),
-      el('button',{class:'btn',type:'button',text:'Fermer',onclick:closeTeam}));
+      el('div',{class:'hint',style:'margin:0',text:'Visible par toi seul. Pause de 30 min déduite l’après-midi. Un jour de congé payé compte 1/6 des heures de la semaine du contrat, sauf le dimanche. Les heures sup déclarées par l’équipe s’ajoutent toutes seules au mois. Cuisine : 9h–15h du lundi au samedi compris dans l’enveloppe ; les heures sup s’y ajoutent au tarif €/h (chiffre modifiable).'})));
   }
   panel._draw=draw;draw();$('sheet').hidden=false;
 }
-function closeTeam(){$('sheet').hidden=true;$('panel')._draw=null;if(pending){pending=false;render()}}
+function closeTeam(){$('sheet').hidden=true;$('panel').classList.remove('full');$('panel')._draw=null;if(pending){pending=false;render()}}
 $('sheet').addEventListener('click',function(e){if(e.target===$('sheet'))closeTeam()});
 
 /* ---------- boutons ---------- */
