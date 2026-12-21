@@ -180,6 +180,22 @@ body.wide .wrap{max-width:none}
   body.wide .tt .ob span{font-size:11px;overflow-wrap:anywhere}
 }
 
+/* ordinateur : tableau lisible, en grand */
+@media (min-width:900px){
+  body.wide .wrap{padding:0 24px 48px}
+  body.wide .tw{overflow:visible;margin:0;padding:0 0 10px}
+  body.wide .tt{min-width:0;border-spacing:4px}
+  body.wide .tt th:first-child{width:70px}
+  body.wide .tt th{font-size:16px;padding:6px 4px}
+  body.wide .tt th small{font-size:12px}
+  body.wide .tt td{padding:5px;font-size:15px}
+  body.wide .tt td.lab{font-size:14px;vertical-align:middle}
+  body.wide .tt td .chip{font-size:16px;padding:3px 6px;margin:3px 0;white-space:pre-line;overflow-wrap:anywhere}
+  body.wide .tt .ob span{font-size:13.5px;padding:2px 6px}
+  body.wide .tt td .note{font-size:13.5px}
+  body.wide .wk{font-size:18px;margin:16px 0 6px}
+}
+
 #login{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:60;padding:16px}
 #login[hidden]{display:none}
 #login form{background:var(--card);color:var(--ink);border-radius:14px;padding:18px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
@@ -265,7 +281,7 @@ body.wide .wrap{max-width:none}
 </form></div>
 <script>
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
-var APP_VERSION='20261221125730';
+var APP_VERSION='20261221130831';
 (function(){
   var busy=false;
   function check(){
@@ -283,8 +299,8 @@ var APP_VERSION='20261221125730';
 })();
 </script>
 <script src="supabase.js"></script>
-<script src="config.js?v=20261221125730"></script>
-<script src="store.js?v=20261221125730"></script>
+<script src="config.js?v=20261221130831"></script>
+<script src="store.js?v=20261221130831"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -376,7 +392,15 @@ function $(id){return document.getElementById(id)}
 function toast(msg){
   var t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},4000);
 }
-function day(date){return days[date]||{}}
+/* Jp (e3) : un jour ouvert (lundi-samedi) où il n'est ni au matin ni à l'après-midi, il fait au moins 11h-15h au midi.
+   Pour le mettre vraiment en repos : bouton Repos (rangé dans d.repos). */
+var MIDI_DEF='e3';
+function day(date){
+  var d=days[date]||{},id=MIDI_DEF;
+  if(parse(date).getDay()===0||!((d.matin||[]).length||(d.aprem||[]).length)||!nameOf(id))return d;
+  if(['matin','midi','aprem','vacances','repos'].some(function(k){return (d[k]||[]).indexOf(id)>=0}))return d;
+  var x=Object.assign({},d);x.midi=(d.midi||[]).concat([id]);x.heures=Object.assign({},d.heures||{});if(!x.heures[id])x.heures[id]='11h-15h';return x;
+}
 function nameOf(id){for(var i=0;i<emps.length;i++)if(emps[i].id===id)return emps[i].nom;return null}
 
 /* ---------- données ---------- */
@@ -394,7 +418,7 @@ function setDay(date,next){
   if(undoStack.length>50)undoStack.shift();
   writeDay(date,next);
 }
-function save(date,field,value){var n=clone(days[date]);n[field]=value;setDay(date,n)}
+function save(date,field,value){var n=clone(day(date));n[field]=value;setDay(date,n)}
 function undo(){
   var g=undoStack.pop();if(!g)return;
   g.slice().reverse().forEach(function(x){writeDay(x.date,x.prev)});
@@ -402,10 +426,15 @@ function undo(){
 }
 var existing={};
 function queuedExists(date){return !!existing[date]}
+/* Une personne n'a qu'un poste par jour : la mettre au matin l'enlève du midi et de l'après-midi, et inversement */
 function toggle(date,field,id){
-  var arr=(day(date)[field]||[]).slice(),i=arr.indexOf(id);
-  if(i>=0)arr.splice(i,1);else arr.push(id);
-  save(date,field,arr);render();
+  var n=clone(day(date)),arr=(n[field]||[]).slice(),i=arr.indexOf(id),POSTES=['matin','midi','aprem'];
+  if(i>=0){arr.splice(i,1);if(field==='matin'&&n.ouvre)n.ouvre=n.ouvre.filter(function(x){return x!==id});
+    if(field==='midi'&&id===MIDI_DEF){n.repos=(n.repos||[]).concat([id]);if(n.heures)delete n.heures[id]}}
+  else{arr.push(id);
+    if(POSTES.indexOf(field)>=0){var avant=POSTES.some(function(k){return k!==field&&(n[k]||[]).indexOf(id)>=0});
+      rmAll(n,id);if(avant&&n.heures)delete n.heures[id]}}
+  n[field]=arr;setDay(date,n);render();
 }
 function saveEmp(id,patch){
   db.doc('equipe/'+id).update(patch).catch(function(){toast('Modification refusée. Seuls les éditeurs peuvent changer l’équipe.')});
@@ -571,13 +600,14 @@ function monthView(date){
   }
   return g;
 }
-var tzoom=.6;try{tzoom=+localStorage.getItem('tzoom2')||.6}catch(e){}
+/* ordinateur : zoom à part (100 % par défaut) ; téléphone : 60 % */
+var TZPC=window.matchMedia&&matchMedia('(min-width:900px)').matches,TZK=TZPC?'tzoomPC':'tzoom2',tzoom=TZPC?1:.6;try{tzoom=+localStorage.getItem(TZK)||tzoom}catch(e){}
 function tableView(date){
   var dm=parse(date),f1=fmt(new Date(dm.getFullYear(),dm.getMonth(),1)),fl=fmt(new Date(dm.getFullYear(),dm.getMonth()+1,0));
   var m0=monday(f1),box=el('div',{class:'tzoom'});box.style.zoom=String(tzoom);
   for(var mo=m0;mo<=fl;mo=addDays(mo,7)){box.append(el('h3',{class:'wk',text:'Semaine du '+rangeLabel(mo)}),tableWeek(mo))}
   var lab=el('span',{class:'zl',text:Math.round(tzoom*100)+' %'});
-  function setZ(z){tzoom=Math.round(Math.min(2,Math.max(.4,z))*10)/10;try{localStorage.setItem('tzoom2',String(tzoom))}catch(e){}box.style.zoom=String(tzoom);fitNames(box);lab.textContent=Math.round(tzoom*100)+' %'}
+  function setZ(z){tzoom=Math.round(Math.min(2,Math.max(.4,z))*10)/10;try{localStorage.setItem(TZK,String(tzoom))}catch(e){}box.style.zoom=String(tzoom);fitNames(box);lab.textContent=Math.round(tzoom*100)+' %'}
   var bar=el('div',{class:'zbar'},el('button',{class:'btn',type:'button','aria-label':'Dézoomer',text:'−',onclick:function(){setZ(tzoom-.1)}}),lab,el('button',{class:'btn',type:'button','aria-label':'Zoomer',text:'+',onclick:function(){setZ(tzoom+.1)}}));
   return el('div',{},bar,box);
 }
@@ -703,18 +733,19 @@ function whereIs(d,id){
   if((d.midi||[]).indexOf(id)>=0)w.push('midi');if((d.aprem||[]).indexOf(id)>=0)w.push('après-midi');
   return w.length?w.join(' + '):'repos';
 }
-function rmAll(n,id,keepVac){['matin','midi','aprem','ouvre'].concat(keepVac?[]:['vacances']).forEach(function(k){if(n[k])n[k]=n[k].filter(function(x){return x!==id})})}
+function rmAll(n,id,keepVac){['matin','midi','aprem','ouvre','repos'].concat(keepVac?[]:['vacances']).forEach(function(k){if(n[k])n[k]=n[k].filter(function(x){return x!==id})})}
 function moveTo(date,id,where){
-  var n=clone(days[date]);rmAll(n,id);
+  var n=clone(day(date));rmAll(n,id);
   if(where==='repos'||where==='conge'){if(n.heures)delete n.heures[id]}
+  if(where==='repos'&&id===MIDI_DEF)n.repos=(n.repos||[]).concat([id]);
   if(where==='conge'){n.vacances=(n.vacances||[]).concat([id])}
   else if(where==='ouvre'){n.matin=[id].concat(n.matin||[]);n.ouvre=(n.ouvre||[]).concat([id]);if(n.heures)delete n.heures[id]}
   else if(where!=='repos'){n[where]=(n[where]||[]).concat([id]);if(n.heures)delete n.heures[id]}
   setDay(date,n);
 }
 function swap(date,a,b){
-  var n=clone(days[date]);
-  FIELDS.forEach(function(k){if(n[k])n[k]=n[k].map(function(x){return x===a?b:x===b?a:x})});
+  var n=clone(day(date));
+  FIELDS.concat(['repos']).forEach(function(k){if(n[k])n[k]=n[k].map(function(x){return x===a?b:x===b?a:x})});
   if(n.heures){var ha=n.heures[a],hb=n.heures[b];delete n.heures[a];delete n.heures[b];if(hb)n.heures[a]=hb;if(ha)n.heures[b]=ha}
   setDay(date,n);
 }
@@ -735,7 +766,7 @@ function openAct(date,id){
         b('Après-midi',cur==='après-midi',function(){moveTo(date,id,'aprem')}),
         b('Repos',cur==='repos',function(){moveTo(date,id,'repos')}),
         b('Congé',cur==='congé',function(){moveTo(date,id,'conge')})),
-      el('div',{style:'display:flex;gap:6px'},hInp,el('button',{class:'btn on',type:'button',text:'Heure OK',onclick:function(){var n=clone(days[date]);n.heures=n.heures||{};var v=hInp.value.trim();if(v)n.heures[id]=v;else delete n.heures[id];setDay(date,n);closeTeam();render()}})),
+      el('div',{style:'display:flex;gap:6px'},hInp,el('button',{class:'btn on',type:'button',text:'Heure OK',onclick:function(){var n=clone(day(date));n.heures=n.heures||{};var v=hInp.value.trim();if(v)n.heures[id]=v;else delete n.heures[id];setDay(date,n);closeTeam();render()}})),
       el('div',{class:'hint',style:'margin:0',text:'Échanger sa place avec :'}),
       el('div',{class:'acts2'},others.map(function(e){return b(e.nom+' ('+whereIs(d,e.id)+')',false,function(){swap(date,id,e.id)})})),
       el('button',{class:'btn',type:'button',text:'Fermer',onclick:closeTeam}));
@@ -796,14 +827,14 @@ function openHeures(){
       rows.push(el('tr',{},el('td',{text:e.nom}),el('td',{text:num(hrs)}),el('td',{},inp(e.id,'contrat',p.contrat)),el('td',{text:num(plus)}),el('td',{},inp(e.id,'tarif',p.tarif)),el('td',{},inp(e.id,'forfait',p.forfait)),el('td',{text:num(esp)+' €'})));
     });
     Object.keys(paie).filter(function(k){return paie[k].autre}).sort().forEach(function(k){
-      var p=paie[k],hs=(p.hs||{})[key]||0,esp=Math.max(p.forfait||0,hs*(p.tarif||0));tot+=esp;
+      var p=paie[k],hs=(p.hs||{})[key]||0,esp=(p.forfait||0)+hs*(p.tarif||0);tot+=esp;
       var hi=el('input',{type:'number',step:'0.25',value:hs||'','aria-label':'Heures sup'});
       hi.addEventListener('change',function(){var o=clone(p);o.hs=o.hs||{};o.hs[key]=+hi.value||0;db.doc('paie/'+k).set(o).catch(function(){toast('Refusé.')})});
       rows.push(el('tr',{},el('td',{text:p.nom}),el('td',{text:'—'}),el('td',{text:'—'}),el('td',{},hi),el('td',{},inp(k,'tarif',p.tarif)),el('td',{},inp(k,'forfait',p.forfait)),el('td',{text:num(esp)+' €'})));
     });
     rows.push(el('tr',{class:'tot'},el('td',{text:'Total espèces'}),el('td'),el('td'),el('td'),el('td'),el('td'),el('td',{text:num(tot)+' €'})));
     panel.replaceChildren(el('h2',{text:'Heures et paie · '+MOIS[m]+' '+y}),
-      el('div',{class:'hint',style:'margin:0',text:'Visible par toi seul. Calculé en direct depuis le planning (pause de 30 min déduite l’après-midi). Un jour de congé payé compte 1/6 des heures de la semaine du contrat, sauf le dimanche : une semaine de congé = une semaine de contrat. Les heures sup validées dans Demandes sont ajoutées aux heures du mois. Pour la cuisine et les autres, tape les heures sup du mois dans « En plus ».'}),
+      el('div',{class:'hint',style:'margin:0',text:'Visible par toi seul. Calculé en direct depuis le planning (pause de 30 min déduite l’après-midi). Un jour de congé payé compte 1/6 des heures de la semaine du contrat, sauf le dimanche : une semaine de congé = une semaine de contrat. Les heures sup validées dans Demandes sont ajoutées aux heures du mois. Pour la cuisine et les autres (9h–15h du lundi au samedi compris dans l’enveloppe), tape les heures sup du mois dans « En plus » : elles s’ajoutent à l’enveloppe au tarif €/h.'}),
       paieLoaded?el('div',{style:'overflow-x:auto'},el('table',{class:'ht'},el('thead',{},head),el('tbody',{},rows))):el('div',{class:'hint',text:'Chargement…'}),
       el('button',{class:'btn',type:'button',text:'Fermer',onclick:closeTeam}));
   }
@@ -904,7 +935,7 @@ var timer=setTimeout(function(){
 },10000);
 (async function(){
   try{db=await claude.use('db')}catch(e){db=null}
-  (async function(){try{uapi=await claude.use('user');if(!uapi)return;isEditor=!!(await uapi.canEdit());if(isEditor&&db)db.collection('demandes').onSnapshot(function(sn){var o={};sn.docs.forEach(function(x){o[x.id]=x.data()});demandes=o;majBtnDem();var p=$('panel');if(p&&p._draw&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))p._draw()},function(){});if(isEditor&&db)db.collection('paie').onSnapshot(function(sn){var o={};sn.docs.forEach(function(x){o[x.id]=x.data()});paie=o;paieLoaded=true;var p=$('panel');if(p&&p._draw&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))p._draw()},function(){});var p=await uapi.me();var em=p&&p.email?String(p.email).trim().toLowerCase():'';if(em)myHash=await sha(em);render()}catch(e){}})();
+  (async function(){try{uapi=await claude.use('user');if(!uapi)return;isEditor=!!(await uapi.canEdit());if(isEditor&&db)db.collection('demandes').onSnapshot(function(sn){var o={};sn.docs.forEach(function(x){o[x.id]=x.data()});demandes=o;majBtnDem();if(!window._demOpen&&/[?&]demandes\b/.test(location.search)){window._demOpen=1;openDemandes()}var p=$('panel');if(p&&p._draw&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))p._draw()},function(){});if(isEditor&&db)db.collection('paie').onSnapshot(function(sn){var o={};sn.docs.forEach(function(x){o[x.id]=x.data()});paie=o;paieLoaded=true;var p=$('panel');if(p&&p._draw&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))p._draw()},function(){});var p=await uapi.me();var em=p&&p.email?String(p.email).trim().toLowerCase():'';if(em)myHash=await sha(em);render()}catch(e){}})();
   if(!db){clearTimeout(timer);render();return}
   function fail(){loadError='Impossible de lire le planning. Demandez qu’on vous donne l’accès.';render()}
   db.collection('equipe').onSnapshot(function(s){
