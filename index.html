@@ -306,7 +306,7 @@ body.wide .wrap{max-width:none}
 </form></div>
 <script>
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
-var APP_VERSION='20261221134845';
+var APP_VERSION='20261221135123';
 (function(){
   var busy=false;
   function check(){
@@ -325,8 +325,8 @@ var APP_VERSION='20261221134845';
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 <script src="supabase.js"></script>
-<script src="config.js?v=20261221134845"></script>
-<script src="store.js?v=20261221134845"></script>
+<script src="config.js?v=20261221135123"></script>
+<script src="store.js?v=20261221135123"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -423,6 +423,8 @@ function toast(msg){
 /* Règle de Jeremy : un jour ouvert (lundi-samedi), toute personne de la salle qui n'est ni au matin, ni à l'après-midi,
    ni en congé, ni notée en repos, est au midi 11h-15h (pic d'activité). Le responsable n'est pas concerné.
    Vrai repos : bouton Repos (d.repos) ou « Repos : prénom » dans Obs. */
+/* Repos fixes chaque semaine (jour : 1 = lundi … 6 = samedi) */
+var REPOS_FIXE={e1:1,e2:2};
 function reposNote(d,id){var n=nameOfEmp(id),r=/repos\s*:\s*([^·\n]*)/i.exec(d.obs||'');
   return !!(n&&r&&new RegExp('(^|[^\\wÀ-ÿ])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^\\wÀ-ÿ])','i').test(r[1]))}
 function day(date){
@@ -430,6 +432,7 @@ function day(date){
   if(parse(date).getDay()===0||!((d.matin||[]).length||(d.aprem||[]).length))return d;
   var rid=(window.PLANNING_CONFIG||{}).responsableId,x=null;
   emps.forEach(function(e){var id=e.id;if(id===rid)return;
+    if(REPOS_FIXE[id]===parse(date).getDay())return;
     if(['matin','midi','aprem','vacances','repos'].some(function(k){return (d[k]||[]).indexOf(id)>=0})||reposNote(d,id))return;
     if(!x){x=Object.assign({},d);x.midi=(d.midi||[]).slice();x.heures=Object.assign({},d.heures||{})}
     x.midi.push(id);if(!x.heures[id])x.heures[id]='11h-15h';
