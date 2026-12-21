@@ -85,6 +85,9 @@ main{display:flex;flex-direction:column;gap:12px;padding-top:14px}
 .editing [data-di]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .dndsrc{opacity:.35}
 .passe{opacity:.5;filter:grayscale(1)}
+.brouillon{opacity:.45;filter:grayscale(1)}
+.tbrou{font-size:11px;font-weight:800;text-transform:uppercase;border:1px dashed currentColor;border-radius:6px;padding:0 5px;margin-left:6px}
+.bbrou{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin:6px 0;padding:8px 12px;border:2px dashed #888;border-radius:10px;font-weight:700;color:#555}
 .dndghost{position:fixed;z-index:9999;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.3);transform:scale(1.1);white-space:nowrap;outline:none!important}
 .dndover{outline:3px solid var(--accent)!important;outline-offset:1px;border-radius:8px}
 .editing .chip{cursor:grab;outline:1px dashed color-mix(in srgb,var(--ink) 35%,transparent);outline-offset:1px}
@@ -311,7 +314,7 @@ body.wide .wrap{max-width:none}
 </form></div>
 <script>
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
-var APP_VERSION='20261221163901';
+var APP_VERSION='20261221171330';
 (function(){
   var busy=false;
   function check(){
@@ -330,8 +333,8 @@ var APP_VERSION='20261221163901';
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 <script src="supabase.js"></script>
-<script src="config.js?v=20261221163901"></script>
-<script src="store.js?v=20261221163901"></script>
+<script src="config.js?v=20261221171330"></script>
+<script src="store.js?v=20261221171330"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -588,6 +591,7 @@ function dayCard(date){
   }
   var rr=reposRow(date);if(rr||(editing&&parse(date).getDay()!==0))card.append(el('div',{class:'row t-rep','data-dz':date,'data-df':'repos'},el('span',{class:'lab'},el('i'),'Repos / congé'),rr));
   if(false)card.append(el('div',{class:'row t-vac'},el('span',{class:'lab'},el('i'),'Congés'),chips(date,d.vacances,'vacances')));
+  if(d.brouillon){card.classList.add('brouillon');card.querySelector('.dayhead').append(el('span',{class:'tbrou',text:'Provisoire'}))}
   var pb=poubNodes(date);if(d.obs||pb)card.append(el('div',{class:'row t-obs'},el('span',{class:'lab'},el('i'),'Obs.'),el('div',{},pb,d.obs?obsNodes(d.obs):null)));
   return card;
 }
@@ -677,6 +681,14 @@ function monthView(date){
 }
 /* ordinateur : zoom à part (100 % par défaut) ; téléphone : 60 % */
 var TZPC=window.matchMedia&&matchMedia('(min-width:900px)').matches,TZK=TZPC?'tzoomPC':'tzoom2',tzoom=TZPC?1:.6;try{tzoom=+localStorage.getItem(TZK)||tzoom}catch(e){}
+/* Brouillon : jours proposés par Claude, grisés tant que Jeremy n'a pas validé */
+function brouillonDe(a,z){var o=[];for(var c=a;c<=z;c=addDays(c,1))if((days[c]||{}).brouillon)o.push(c);return o}
+function validerBrouillon(a,z){var l=brouillonDe(a,z);if(!l.length)return;undoGroup=[];
+  l.forEach(function(c){var n=clone(days[c]);delete n.brouillon;setDay(c,n)});
+  if(undoGroup.length)undoStack.push(undoGroup);undoGroup=null;toast('Planning validé ('+l.length+' jours).');render()}
+function bandeauBrouillon(a,z,lib){var l=brouillonDe(a,z);if(!l.length)return null;
+  return el('div',{class:'bbrou'},el('span',{text:'Planning provisoire'+(isEditor?' : '+l.length+' jours à valider':' : il peut encore changer')}),
+    isEditor?el('button',{class:'btn on',type:'button',text:'Valider '+lib,onclick:function(){validerBrouillon(a,z)}}):null)}
 function tableView(date){
   var dm=parse(date),f1=fmt(new Date(dm.getFullYear(),dm.getMonth(),1)),fl=fmt(new Date(dm.getFullYear(),dm.getMonth()+1,0));
   var m0=monday(f1),box=el('div',{class:'tzoom'});box.style.zoom=String(tzoom);
@@ -684,19 +696,19 @@ function tableView(date){
   var lab=el('span',{class:'zl',text:Math.round(tzoom*100)+' %'});
   function setZ(z){tzoom=Math.round(Math.min(2,Math.max(.4,z))*10)/10;try{localStorage.setItem(TZK,String(tzoom))}catch(e){}box.style.zoom=String(tzoom);fitNames(box);lab.textContent=Math.round(tzoom*100)+' %'}
   var bar=el('div',{class:'zbar'},el('button',{class:'btn',type:'button','aria-label':'Dézoomer',text:'−',onclick:function(){setZ(tzoom-.1)}}),lab,el('button',{class:'btn',type:'button','aria-label':'Zoomer',text:'+',onclick:function(){setZ(tzoom+.1)}}));
-  return el('div',{},bar,box);
+  return el('div',{},bandeauBrouillon(f1,fl,MOIS[dm.getMonth()]),bar,box);
 }
 var SHORTN=false;
 function tableWeek(mon){
   SHORTN=true;
   var today=todayStr(),ds=[];for(var i=0;i<7;i++)ds.push(addDays(mon,i));
   var t=el('table',{class:'tt'}),hr=el('tr',{},el('th',{style:'visibility:hidden'}));
-  ds.forEach(function(c){var dt=parse(c);hr.append(el('th',{class:c===today?'today':(c<today&&ds[6]>=today?'passe':null),onclick:function(){go('jour',c)}},JOURS[dt.getDay()].slice(0,3)+' '+dt.getDate(),el('small',{text:hours(c)})))});
+  ds.forEach(function(c){var dt=parse(c);hr.append(el('th',{class:((c===today?'today':(c<today&&ds[6]>=today?'passe':''))+(day(c).brouillon?' brouillon':''))||null,onclick:function(){go('jour',c)}},JOURS[dt.getDay()].slice(0,3)+' '+dt.getDate(),el('small',{text:hours(c)})))});
   t.append(el('thead',{},hr));var tb=el('tbody');
   var lines=TEAMS.filter(function(x){return x.k!=='midi'||editing||ds.some(function(c){return midiShown(c).length})}).map(function(x){return {n:{matin:'MATIN',aprem:'A-M',midi:'MIDI'}[x.k]||x.n,c:x.c,k:x.k,f:function(c){var ids=x.k==='midi'?midiShown(c):(day(c)[x.k]||[]);return ids.length?chips(c,ids,x.k):''}}});
   if(false)lines.push({n:'Soirée',c:'t-soir',f:function(c){var d=day(c);var o=[];if(d.soiree_equipe&&d.soiree_equipe.length)o.push(chips(c,d.soiree_equipe,'soiree_equipe'));if(d.soiree_note)o.push(el('div',{class:'note',text:d.soiree_note}));return o}});
   lines.push({n:'OBS.',c:'t-obs',k:'repos',f:function(c){var o=day(c).obs,r=reposRow(c),pb=poubNodes(c),out=[];if(r)out.push(r);if(pb)out.push(pb);if(o)out.push(obsNodes(o));return out.length?out:''}});
-  lines.forEach(function(L){var tr=el('tr',{class:L.c},el('td',{class:'lab',text:L.n}));ds.forEach(function(c){tr.append(el('td',{class:c<today&&ds[6]>=today?'passe':null,'data-dz':editing?c:null,'data-df':editing?L.k:null},L.f(c)))});tb.append(tr)});
+  lines.forEach(function(L){var tr=el('tr',{class:L.c},el('td',{class:'lab',text:L.n}));ds.forEach(function(c){tr.append(el('td',{class:((c<today&&ds[6]>=today?'passe':'')+(day(c).brouillon?' brouillon':''))||null,'data-dz':editing?c:null,'data-df':editing?L.k:null},L.f(c)))});tb.append(tr)});
   t.append(tb);SHORTN=false;return el('div',{class:'tw'+(ds[6]<today?' passe':'')},t);
 }
 /* accueil : les 7 prochains jours de la personne choisie dans « Je suis… » */
@@ -714,7 +726,7 @@ function myBlock(){
     if(w.indexOf('matin (o)')===0)w=w.replace('matin (o)','ouverture');
     var off=w==='repos'||w==='congé'||w==='fermé';
     var lbl=i===0?'Aujourd’hui':i===1?'Demain':JOURS[dt.getDay()]+' '+dt.getDate();
-    rows.push(el('div',{class:'myr'+(i===0?' td':'')},el('span',{text:lbl}),el('span',{class:'w'+(off?' rp':''),text:w.charAt(0).toUpperCase()+w.slice(1)+(h?' · '+h:'')})));
+    rows.push(el('div',{class:'myr'+(i===0?' td':'')},el('span',{text:lbl+(d.brouillon?' (provisoire)':'')}),el('span',{class:'w'+(off?' rp':''),text:w.charAt(0).toUpperCase()+w.slice(1)+(h?' · '+h:'')})));
     poubRappel(c,me).forEach(function(t){rows.push(el('div',{class:'poubr'},'🗑 '+t))});
   }
   var cuis=!nameOfEmp(me),extra=[];
@@ -783,7 +795,7 @@ function render(){
   if(isDay)nodes.push(dayView(state.date));
   else if(isMois)nodes.push(monthView(state.date));
   else if(isTab)nodes.push(tableView(state.date));
-  else{var mon=monday(state.date),td0=todayStr(),hid=0,mb=myBlock();if(mb)nodes.push(mb);var at=nodes.length;
+  else{var mon=monday(state.date),td0=todayStr(),hid=0,mb=myBlock();if(mb)nodes.push(mb);var bb=bandeauBrouillon(mon,addDays(mon,6),'la semaine');if(bb)nodes.push(bb);var at=nodes.length;
     for(var i=0;i<7;i++){var dd=addDays(mon,i);if(dd<td0&&!showPast&&mon===monday(td0)){hid++;continue}var dc=dayCard(dd);if(dd<td0)dc.classList.add('passe');nodes.push(dc)}
     if(hid)nodes.splice(at,0,el('button',{class:'btn past',type:'button',text:'Voir les jours passés de la semaine ('+hid+')',onclick:function(){showPast=true;render()}}))}
   main.replaceChildren.apply(main,nodes);
