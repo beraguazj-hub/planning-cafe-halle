@@ -90,7 +90,6 @@ main{display:flex;flex-direction:column;gap:12px;padding-top:14px}
 .ht{border-collapse:collapse;width:100%;font-size:13px}.ht th,.ht td{padding:5px 4px;border-bottom:1px solid var(--line,#ddd);text-align:right}.ht th:first-child,.ht td:first-child{text-align:left}
 .ht input{width:64px;padding:3px 5px;font:inherit;text-align:right;border:1px solid var(--line,#ccc);border-radius:6px;background:var(--card);color:var(--ink)}
 .ht tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
-@media (min-width:900px){.chip.pc:not(.me):not(.conflict){background:var(--pc);border-color:color-mix(in srgb,var(--pc) 70%,#000);color:#1d1d1d}}
 .chip.me{background:#0a5cff;border-color:#0a5cff;color:#fff}.ml .me{color:#0a5cff;font-weight:800}
 #moi{max-width:120px;font:inherit;font-weight:600}
 #moi.set{background:#0a5cff;border-color:#0a5cff;color:#fff}#moi:disabled{opacity:1;-webkit-appearance:none;appearance:none;padding-right:10px}
@@ -286,7 +285,7 @@ body.wide .wrap{max-width:none}
 </form></div>
 <script>
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
-var APP_VERSION='20261221134232';
+var APP_VERSION='20261221134436';
 (function(){
   var busy=false;
   function check(){
@@ -305,8 +304,8 @@ var APP_VERSION='20261221134232';
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 <script src="supabase.js"></script>
-<script src="config.js?v=20261221134232"></script>
-<script src="store.js?v=20261221134232"></script>
+<script src="config.js?v=20261221134436"></script>
+<script src="store.js?v=20261221134436"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -407,10 +406,6 @@ function day(date){
   if(['matin','midi','aprem','vacances','repos'].some(function(k){return (d[k]||[]).indexOf(id)>=0}))return d;
   var x=Object.assign({},d);x.midi=(d.midi||[]).concat([id]);x.heures=Object.assign({},d.heures||{});if(!x.heures[id])x.heures[id]='11h-15h';return x;
 }
-/* Une couleur par personne (affichée sur ordinateur). Ni rouge (repos/congé) ni bleu vif (« Je suis »). */
-var COULEURS={e1:'#f6c56f',e2:'#cfa8ec',e3:'#8fd6a6',e4:'#86d3dc',e5:'#d8c39a',e6:'#f4a9d2'};
-function couleurDe(id){if(COULEURS[id])return COULEURS[id];var h=0;for(var i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))%360;
-  var hues=[40,60,90,120,150,170,270,290,310];return 'hsl('+hues[h%hues.length]+' 65% 75%)'}
 function nameOfEmp(id){for(var i=0;i<emps.length;i++)if(emps[i].id===id)return emps[i].nom;return null}
 /* nameOf : équipe du planning, ou la personne connectée (cuisine : pas dans le planning) */
 function nameOf(id){var n=nameOfEmp(id);if(n)return n;var m=window.PLANNING_MOI;return m&&m.id===id?m.nom:null}
@@ -478,12 +473,16 @@ function chips(date,ids,field){
     var n=nameOf(id);if(!n)return;
     var rep=/repos\s*:\s*([^·\n]*)/i.exec(day(date).obs||''),onRep=!!(rep&&field!=='vacances'&&new RegExp('(^|[^\\wÀ-ÿ])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^\\wÀ-ÿ])','i').test(rep[1]));
     var conflict=(field!=='vacances'&&vac.indexOf(id)>=0)||onRep;
-    out.push(el('span',{onclick:editing?function(ev){ev.stopPropagation();ev.preventDefault();openAct(date,id)}:null,class:'chip pc'+(conflict?' conflict':'')+(id===me?' me':''),style:'--pc:'+couleurDe(id),title:conflict?(onRep?'Noté en repos ce jour':'En congé ce jour'):null,},SHORTN?nmSpan(id,n):n,(((field==='matin'&&(day(date).ouvre||[]).indexOf(id)>=0)?' (o)':'')+((field!=='vacances'&&heureDe(date,id,field))?(SHORTN?'\n':' ')+heureDe(date,id,field):'')+(conflict?(onRep?' (repos ?)':' (congé)'):''))));
+    out.push(el('span',{onclick:editing?function(ev){ev.stopPropagation();ev.preventDefault();openAct(date,id)}:null,class:'chip'+(conflict?' conflict':'')+(id===me?' me':''),title:conflict?(onRep?'Noté en repos ce jour':'En congé ce jour'):null,},SHORTN?nmSpan(id,n):n,(((field==='matin'&&(day(date).ouvre||[]).indexOf(id)>=0)?' (o)':'')+((field==='aprem'&&(day(date).coupure||[]).indexOf(id)>=0)?' (c)':'')+((field!=='vacances'&&heureDe(date,id,field))?(SHORTN?'\n':' ')+heureDe(date,id,field):'')+(conflict?(onRep?' (repos ?)':' (congé)'):''))));
   });
   return out.length?el('div',{class:'chips'},out):el('span',{class:'none',text:'Personne'});
 }
+/* Coupure (c) : 11h-15h puis 18h30-20h */
+var COUPURE='11h-15h / 18h30-20h';
+function enCoupure(d,id){return (d.coupure||[]).indexOf(id)>=0&&(d.aprem||[]).indexOf(id)>=0}
 function heureDe(date,id,field){
   var d=day(date),h=(d.heures||{})[id];if(h)return h;
+  if(field==='aprem'&&enCoupure(d,id))return COUPURE;
   if(field!=='matin'||(d.ouvre||[]).indexOf(id)>=0)return '';
   var wd=parse(date).getDay();
   if(wd===6){var nb=(d.matin||[]).filter(function(x){return (d.ouvre||[]).indexOf(x)<0});if(nb.length<2)return '7h30';var third=nb.indexOf('e5')>=0?'e5':nb[1];return id===third?'9h30':'7h30'}
@@ -667,6 +666,7 @@ function myBlock(){
     var c=addDays(td,i),d=day(c),dt=parse(c),w=whereIs(d,me),h='';
     if(!(d.matin||[]).length&&/ferm/i.test(d.obs||''))w='fermé';
     else if(!nameOfEmp(me)){if(dt.getDay()===0)w='repos';else{w='cuisine';h='9h–15h'}}
+    else if(w==='coupure')h=heureDe(c,me,'aprem');
     else if(w.indexOf('matin')===0)h=(d.ouvre||[]).indexOf(me)>=0?'6h45':heureDe(c,me,'matin');
     else if(w!=='repos'&&w!=='congé')h=(d.heures||{})[me]||'';
     if(w.indexOf('matin (o)')===0)w=w.replace('matin (o)','ouverture');
@@ -783,19 +783,20 @@ function openTeam(){
   panel._draw=draw;draw();$('sheet').hidden=false;
 }
 /* ---------- actions rapides ---------- */
-var FIELDS=['matin','midi','aprem','soiree_equipe','vacances','ouvre'];
+var FIELDS=['matin','midi','aprem','soiree_equipe','vacances','ouvre','coupure'];
 function whereIs(d,id){
   if((d.vacances||[]).indexOf(id)>=0)return 'congé';
   var w=[];if((d.matin||[]).indexOf(id)>=0)w.push((d.ouvre||[]).indexOf(id)>=0?'matin (o)':'matin');
-  if((d.midi||[]).indexOf(id)>=0)w.push('midi');if((d.aprem||[]).indexOf(id)>=0)w.push('après-midi');
+  if((d.midi||[]).indexOf(id)>=0)w.push('midi');if((d.aprem||[]).indexOf(id)>=0)w.push(enCoupure(d,id)?'coupure':'après-midi');
   return w.length?w.join(' + '):'repos';
 }
-function rmAll(n,id,keepVac){['matin','midi','aprem','ouvre','repos'].concat(keepVac?[]:['vacances']).forEach(function(k){if(n[k])n[k]=n[k].filter(function(x){return x!==id})})}
+function rmAll(n,id,keepVac){['matin','midi','aprem','ouvre','repos','coupure'].concat(keepVac?[]:['vacances']).forEach(function(k){if(n[k])n[k]=n[k].filter(function(x){return x!==id})})}
 function moveTo(date,id,where){
   var n=clone(day(date));rmAll(n,id);
   if(where==='repos'||where==='conge'){if(n.heures)delete n.heures[id]}
   if(where==='repos'&&id===MIDI_DEF)n.repos=(n.repos||[]).concat([id]);
   if(where==='conge'){n.vacances=(n.vacances||[]).concat([id])}
+  else if(where==='coupure'){n.aprem=(n.aprem||[]).concat([id]);n.coupure=(n.coupure||[]).concat([id]);if(n.heures)delete n.heures[id]}
   else if(where==='ouvre'){n.matin=[id].concat(n.matin||[]);n.ouvre=(n.ouvre||[]).concat([id]);if(n.heures)delete n.heures[id]}
   else if(where!=='repos'){n[where]=(n[where]||[]).concat([id]);if(n.heures)delete n.heures[id]}
   setDay(date,n);
@@ -821,6 +822,7 @@ function openAct(date,id){
         b('Matin',cur==='matin',function(){moveTo(date,id,'matin')}),
         b('Midi',cur==='midi',function(){moveTo(date,id,'midi')}),
         b('Après-midi',cur==='après-midi',function(){moveTo(date,id,'aprem')}),
+        b('Coupure (c)',cur==='coupure',function(){moveTo(date,id,'coupure')}),
         b('Repos',cur==='repos',function(){moveTo(date,id,'repos')}),
         b('Congé',cur==='congé',function(){moveTo(date,id,'conge')})),
       el('div',{style:'display:flex;gap:6px'},hInp,el('button',{class:'btn on',type:'button',text:'Heure OK',onclick:function(){var n=clone(day(date));n.heures=n.heures||{};var v=hInp.value.trim();if(v)n.heures[id]=v;else delete n.heures[id];setDay(date,n);closeTeam();render()}})),
@@ -866,7 +868,7 @@ function dureeDe(date,id){
     var x=end-start;if(pause&&x>=6)x-=0.5;tot+=Math.max(0,x)}
   part('matin',ou?6.75:hnum(heureDe(date,id,'matin')||'8h30'),endDef,false);
   part('midi',wd===6?10:11,endDef,false);
-  part('aprem',wd===6?10:11,wd===0?13.5:20,wd!==0);
+  if(enCoupure(d,id)&&!h)tot+=5.5;else part('aprem',wd===6?10:11,wd===0?13.5:20,wd!==0);
   return tot;
 }
 function openHeures(){
