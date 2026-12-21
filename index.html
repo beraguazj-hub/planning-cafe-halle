@@ -205,41 +205,49 @@ body.wide .wrap{max-width:none}
 <div class="wrap foot"><button type="button" id="btn-login">Espace responsable</button></div>
 <div id="login" hidden><form id="login-form">
   <strong>Espace responsable</strong>
-  <input type="email" id="login-email" placeholder="E-mail" autocomplete="username" required>
-  <input type="password" id="login-pass" placeholder="Mot de passe" autocomplete="current-password" required>
+  <input type="email" id="login-email" placeholder="Votre e-mail" autocomplete="username" required>
+  <input type="password" id="login-pass" placeholder="Mot de passe (8 caractères min.)" autocomplete="current-password" required minlength="8">
   <div class="err" id="login-err"></div>
-  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" type="button" id="login-cancel">Annuler</button><button class="btn on" type="submit">Se connecter</button></div>
-  <button type="button" id="login-signup" style="background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:14px;cursor:pointer;align-self:flex-start">Première fois ? Créer mon accès</button>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" type="button" id="login-cancel">Annuler</button><button class="btn on" type="submit">Entrer</button></div>
+  <div class="hint" style="margin:0;font-size:13px">La première fois, choisissez votre mot de passe ici : l’accès se crée tout seul. Ensuite vous restez connecté sur cet appareil.</div>
 </form></div>
 <script src="supabase.js"></script>
-<script src="config.js?v=2"></script>
-<script src="store.js?v=2"></script>
+<script src="config.js?v=3"></script>
+<script src="store.js?v=3"></script>
 <script>
 (function(){
   var b=document.getElementById('btn-login'),box=document.getElementById('login'),f=document.getElementById('login-form'),err=document.getElementById('login-err');
+  var em=document.getElementById('login-email'),pw=document.getElementById('login-pass');
   if(!window.planningAuth){b.hidden=true;return}
-  planningAuth.session().then(function(s){if(s)b.textContent='Se déconnecter ('+s.user.email+')'});
+  try{em.value=localStorage.getItem('resp-email')||''}catch(e){}
+  function open(){box.hidden=false;(em.value?pw:em).focus()}
+  planningAuth.session().then(function(s){
+    if(s)b.textContent='Se déconnecter ('+s.user.email+')';
+    else if(/[?&#]responsable\b/.test(location.href))open();
+  });
   b.addEventListener('click',function(){
     planningAuth.session().then(function(s){
-      if(s){planningAuth.logout().then(function(){location.reload()})}
-      else{box.hidden=false;document.getElementById('login-email').focus()}
+      if(s){if(confirm('Se déconnecter ?'))planningAuth.logout().then(function(){location.reload()})}
+      else open();
     });
   });
-  document.getElementById('login-signup').addEventListener('click',function(){
-    var em=document.getElementById('login-email').value.trim(),pw=document.getElementById('login-pass').value;
-    if(!em||pw.length<8){err.textContent='Entrez votre e-mail et un mot de passe d’au moins 8 caractères.';return}
-    err.textContent='Création…';
-    planningAuth.signup(em,pw).then(function(r){
-      if(r.session)location.reload();
-      else err.textContent='Vérifiez vos e-mails et cliquez sur le lien de confirmation, puis revenez vous connecter ici.';
-    }).catch(function(e){err.textContent='Impossible de créer l’accès : '+(e&&e.message||'erreur')});
-  });
   document.getElementById('login-cancel').addEventListener('click',function(){box.hidden=true});
+  function done(){try{localStorage.setItem('resp-email',em.value.trim())}catch(e){}location.href=location.pathname}
+  function msg(e){return String(e&&e.message||e||'')}
   f.addEventListener('submit',function(e){
-    e.preventDefault();err.textContent='Connexion…';
-    planningAuth.login(document.getElementById('login-email').value.trim(),document.getElementById('login-pass').value)
-      .then(function(){location.reload()})
-      .catch(function(){err.textContent='E-mail ou mot de passe incorrect.'});
+    e.preventDefault();var mail=em.value.trim(),pass=pw.value;err.textContent='Connexion…';
+    planningAuth.login(mail,pass).then(done).catch(function(e1){
+      if(/confirm/i.test(msg(e1))){err.textContent='Ouvrez l’e-mail reçu et cliquez sur le lien de confirmation, puis revenez appuyer sur Entrer.';return}
+      // pas encore de compte : on le crée
+      planningAuth.signup(mail,pass).then(function(r){
+        if(r.session)return done();
+        return planningAuth.login(mail,pass).then(done).catch(function(){
+          err.textContent='Accès créé. Ouvrez l’e-mail reçu, cliquez sur le lien de confirmation, puis revenez appuyer sur Entrer.';
+        });
+      }).catch(function(e2){
+        err.textContent=/already|registered|exists/i.test(msg(e2))?'Mot de passe incorrect.':'Impossible d’entrer : '+msg(e2);
+      });
+    });
   });
 })();
 </script>
