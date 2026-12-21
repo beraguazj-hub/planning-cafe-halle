@@ -193,6 +193,29 @@ body.wide .wrap{max-width:none}
 #gate form{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:22px;width:100%;max-width:320px;display:flex;flex-direction:column;gap:10px}
 #gate input{padding:12px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px;background:var(--paper);color:var(--ink)}
 #gate .err{color:#c0392b;font-size:14px;min-height:1em}
+.nm{white-space:nowrap}
+
+/* Téléphone : gagner de la place */
+@media (max-width:600px){
+  .wrap{padding-left:6px;padding-right:6px}
+  .top{padding:4px 0 3px}
+  .nav{margin-top:4px}.tabs{margin-top:4px}.edbar{margin-top:4px}
+  main{padding-top:6px;gap:5px}
+  .mgrid{gap:2px}
+  .mc{padding:3px 2px;gap:3px;border-radius:5px}
+  .ml{font-size:12.5px;padding-left:2px;border-left-width:2px}
+  .tw{margin:0 -6px;padding:0 2px 6px}
+  .tt{border-spacing:1px}
+  .tt th:first-child{width:15px}
+  .tt td.lab{padding:0;font-size:9.5px;text-align:center;vertical-align:middle}
+  .tt td.lab>*,.tt td.lab{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
+  .tt td{padding:1px;border-left-width:2px}
+  .tt td .chip{padding:2px 0;margin:1px 0}
+  .day{padding:6px 8px}
+  .row{grid-template-columns:54px 1fr}
+  .wk{margin:6px 0 3px}
+  .foot{margin:16px 0 10px}
+}
 </style>
 </head>
 <body>
@@ -227,8 +250,8 @@ body.wide .wrap{max-width:none}
   <div class="hint" style="margin:0;font-size:13px">La première fois, choisissez votre mot de passe ici : l’accès se crée tout seul. Ensuite vous restez connecté sur cet appareil.</div>
 </form></div>
 <script src="supabase.js"></script>
-<script src="config.js?v=4"></script>
-<script src="store.js?v=4"></script>
+<script src="config.js?v=6"></script>
+<script src="store.js?v=6"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -381,7 +404,7 @@ function chips(date,ids,field){
     var n=nameOf(id);if(!n)return;
     var rep=/repos\s*:\s*([^·\n]*)/i.exec(day(date).obs||''),onRep=!!(rep&&field!=='vacances'&&new RegExp('(^|[^\\wÀ-ÿ])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^\\wÀ-ÿ])','i').test(rep[1]));
     var conflict=(field!=='vacances'&&vac.indexOf(id)>=0)||onRep;
-    out.push(el('span',{onclick:editing?function(ev){ev.stopPropagation();ev.preventDefault();openAct(date,id)}:null,class:'chip'+(conflict?' conflict':'')+(id===me?' me':''),title:conflict?(onRep?'Noté en repos ce jour':'En congé ce jour'):null,text:((SHORTN&&COURT[id])||n)+((field==='matin'&&(day(date).ouvre||[]).indexOf(id)>=0)?' (o)':'')+((field!=='vacances'&&heureDe(date,id,field))?(SHORTN?'\n':' ')+heureDe(date,id,field):'')+(conflict?(onRep?' (repos ?)':' (congé)'):'')}));
+    out.push(el('span',{onclick:editing?function(ev){ev.stopPropagation();ev.preventDefault();openAct(date,id)}:null,class:'chip'+(conflict?' conflict':'')+(id===me?' me':''),title:conflict?(onRep?'Noté en repos ce jour':'En congé ce jour'):null,},SHORTN?nmSpan(id,n):n,(((field==='matin'&&(day(date).ouvre||[]).indexOf(id)>=0)?' (o)':'')+((field!=='vacances'&&heureDe(date,id,field))?(SHORTN?'\n':' ')+heureDe(date,id,field):'')+(conflict?(onRep?' (repos ?)':' (congé)'):''))));
   });
   return out.length?el('div',{class:'chips'},out):el('span',{class:'none',text:'Personne'});
 }
@@ -410,7 +433,7 @@ function reposIds(date){
 }
 function reposRow(date){
   var ids=reposIds(date);if(!ids.length)return null;
-  return el('div',{class:'chips'},ids.map(function(id){return el('span',{onclick:editing?function(ev){ev.stopPropagation();ev.preventDefault();openAct(date,id)}:null,class:'chip rep'+(id===me?' me':''),text:(SHORTN&&COURT[id])||nameOf(id)})}));
+  return el('div',{class:'chips'},ids.map(function(id){return el('span',{onclick:editing?function(ev){ev.stopPropagation();ev.preventDefault();openAct(date,id)}:null,class:'chip rep'+(id===me?' me':'')},SHORTN?nmSpan(id):nameOf(id))}));
 }
 /* Midi : Eliza (horaires fixes) et Jeremy ne sont pas affichés ; la ligne n'apparaît que pour un renfort */
 function midiShown(date){return (day(date).midi||[]).filter(function(x){return x!=='e6'&&x!=='e5'})}
@@ -482,6 +505,18 @@ function dayView(date){
   return wrap;
 }
 var COURT={e1:'Col',e2:'Jul',e3:'JP',e4:'Ben',e5:'Jere',e6:'Eli'};
+/* Prénom complet si la case le permet, sinon le surnom */
+function nmSpan(id,full){full=full||nameOf(id)||'?';return el('span',{class:'nm','data-f':full,'data-s':COURT[id]||full.slice(0,3),text:full})}
+function fitNames(root){
+  (root||document).querySelectorAll('.nm').forEach(function(n){n.textContent=n.getAttribute('data-f')});
+  (root||document).querySelectorAll('.nm').forEach(function(n){
+    var box=n.closest('.chip,.ml,td');if(!box)return;
+    var cs=getComputedStyle(box),avail=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+    if(n.offsetWidth>avail+0.5)n.textContent=n.getAttribute('data-s');
+  });
+}
+if(document.fonts){document.fonts.ready.then(function(){fitNames($('main'))});document.fonts.addEventListener('loadingdone',function(){fitNames($('main'))})}
+var fitT=null;window.addEventListener('resize',function(){clearTimeout(fitT);fitT=setTimeout(function(){fitNames($('main'))},150)});
 function monthView(date){
   var d=parse(date),first=fmt(new Date(d.getFullYear(),d.getMonth(),1)),last=new Date(d.getFullYear(),d.getMonth()+1,0);
   var start=monday(first),today=todayStr(),g=el('div',{class:'mgrid'});
@@ -495,7 +530,7 @@ function monthView(date){
     if(any)TEAMS.forEach(function(t){
       if(t.k==='midi')return;
       var ids=oFirst(c,dd[t.k]||[],t.k);
-      var ml=el('span',{class:'ml slot '+t.c});ids.forEach(function(i,n){if(n)ml.append('\n');var tx=(COURT[i]||(byId[i]||'?').slice(0,3))+((t.k==='matin'&&(dd.ouvre||[]).indexOf(i)>=0)?'°':'');ml.append(i===me?el('span',{class:'me',text:tx}):tx)});cell.append(ml);
+      var ml=el('span',{class:'ml slot '+t.c});ids.forEach(function(i,n){if(n)ml.append('\n');var o=((t.k==='matin'&&(dd.ouvre||[]).indexOf(i)>=0)?'°':'');ml.append(i===me?el('span',{class:'me'},nmSpan(i,byId[i]),o):el('span',{},nmSpan(i,byId[i]),o))});cell.append(ml);
     });
     if(!any&&/ferm/i.test(dd.obs||''))cell.append(el('span',{class:'ml closed',text:'Fermé'}));
     g.append(cell);
@@ -508,7 +543,7 @@ function tableView(date){
   var m0=monday(date),box=el('div',{class:'tzoom'});box.style.zoom=String(tzoom);
   for(var w=0;w<4;w++){var mo=addDays(m0,7*w);box.append(el('h3',{class:'wk',text:'Semaine du '+rangeLabel(mo)}),tableWeek(mo))}
   var lab=el('span',{class:'zl',text:Math.round(tzoom*100)+' %'});
-  function setZ(z){tzoom=Math.round(Math.min(2,Math.max(.5,z))*10)/10;try{localStorage.setItem('tzoom',String(tzoom))}catch(e){}box.style.zoom=String(tzoom);lab.textContent=Math.round(tzoom*100)+' %'}
+  function setZ(z){tzoom=Math.round(Math.min(2,Math.max(.5,z))*10)/10;try{localStorage.setItem('tzoom',String(tzoom))}catch(e){}box.style.zoom=String(tzoom);fitNames(box);lab.textContent=Math.round(tzoom*100)+' %'}
   var bar=el('div',{class:'zbar'},el('button',{class:'btn',type:'button','aria-label':'Dézoomer',text:'−',onclick:function(){setZ(tzoom-.1)}}),lab,el('button',{class:'btn',type:'button','aria-label':'Zoomer',text:'+',onclick:function(){setZ(tzoom+.1)}}));
   return el('div',{},bar,box);
 }
@@ -585,6 +620,7 @@ function render(){
     for(var i=0;i<7;i++){var dd=addDays(mon,i);if(dd<td0&&!showPast&&mon===monday(td0)){hid++;continue}nodes.push(dayCard(dd))}
     if(hid)nodes.splice(at,0,el('button',{class:'btn past',type:'button',text:'Voir les jours passés de la semaine ('+hid+')',onclick:function(){showPast=true;render()}}))}
   main.replaceChildren.apply(main,nodes);
+  if(isMois||isTab){fitNames(main);clearTimeout(render.fitT);render.fitT=setTimeout(function(){fitNames(main)},400)}
   if(!render.done&&state.view==='semaine'){render.done=1;var t=main.querySelector('.day.today');if(t)setTimeout(function(){t.scrollIntoView({block:'start'});window.scrollBy(0,-70)},50)}
 }
 function renderSoon(){
