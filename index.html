@@ -264,7 +264,7 @@ body.wide .wrap{max-width:none}
 
 .myacts{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.myacts .btn{min-height:36px;font-size:13px;padding:4px}
 .dform{display:flex;flex-direction:column;gap:8px}.dform label{display:flex;flex-direction:column;gap:3px;font-weight:600;font-size:13px}
-.dform input{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.dform input,.dform select{font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .dem{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
 .dem .t{font-weight:700}.dem .s{font-size:12px;color:var(--muted)}.dem .a{display:flex;gap:6px}.dem .a .btn{flex:1}
 .dem.ok{border-left:4px solid var(--c-midi)}.dem.ko{border-left:4px solid #d93a2b;opacity:.75}
@@ -310,7 +310,7 @@ body.wide .wrap{max-width:none}
 </form></div>
 <script>
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
-var APP_VERSION='20261221141628';
+var APP_VERSION='20261221142845';
 (function(){
   var busy=false;
   function check(){
@@ -329,8 +329,8 @@ var APP_VERSION='20261221141628';
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 <script src="supabase.js"></script>
-<script src="config.js?v=20261221141628"></script>
-<script src="store.js?v=20261221141628"></script>
+<script src="config.js?v=20261221142845"></script>
+<script src="store.js?v=20261221142845"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -735,8 +735,9 @@ function myBlock(){
     var st=x.type==='hs'?'enregistrées':({attente:'en attente',accepte:'acceptée',refuse:'refusée'}[x.statut]||x.statut);
     return el('div',{class:'myr'},el('span',{text:x.type==='conge'?'Congés '+(x.du===x.au?fmtD(x.du):fmtD(x.du)+' → '+fmtD(x.au)):'Heures sup '+fmtD(x.date)+' · '+String(x.heures).replace('.',',')+' h'}),el('span',{class:'w'+(x.statut==='refuse'?' rp':''),text:st}))})));
   if(!isEditor&&!cuis)extra.push(el('div',{class:'mys'},notifBtn()));
-  return el('section',{class:'myb'},el('h2',{text:(cuis?'Mes prochains jours · ':'Mes 7 prochains jours · ')+nameOf(me)}),cuis?null:rows,extra,
-    el('div',{class:'myacts'},el('button',{class:'btn',type:'button',text:'Demander des congés',onclick:function(){openDemande('conge')}}),el('button',{class:'btn',type:'button',text:'Déclarer des heures sup',onclick:function(){openDemande('hs')}})));
+  return el('section',{class:'myb'},el('h2',{text:(cuis?'Mes prochains jours · ':'Mes 7 prochains jours · ')+nameOf(me)}),
+    el('div',{class:'myacts'},el('button',{class:'btn on',type:'button',text:'⏱ J’ai fini plus tard (heures sup)',onclick:function(){openDemande('hs')}}),el('button',{class:'btn',type:'button',text:'Demander des congés',onclick:function(){openDemande('conge')}})),
+    cuis?null:rows,extra);
 }
 function rangeLabel(mon){
   var a=parse(mon),b=parse(addDays(mon,6));
@@ -1007,6 +1008,15 @@ function hsRecap(key){
   return det;
 }
 function fmtD(s){var d=parse(s);return JOURS[d.getDay()].slice(0,3)+'. '+d.getDate()+' '+MOIS_C[d.getMonth()]}
+/* heure de fin prévue du poste de la personne ce jour-là (pour les heures sup) */
+function finPrevue(date,id){
+  var d=day(date),wd=parse(date).getDay(),h=(d.heures||{})[id]||'';
+  var rng=/(\d{1,2}(?:h\d{0,2})?)\s*-\s*(\d{1,2}(?:h\d{0,2})?)\s*$/.exec(h.replace(/\s*\(.*\)\s*$/,''));
+  if(rng&&hnum(rng[2])!=null)return hnum(rng[2]);
+  if(!nameOfEmp(id))return 15;
+  if((d.aprem||[]).indexOf(id)>=0)return wd===0?13.5:20;
+  return wd===0?13.5:15;
+}
 function openDemande(type){
   if(!me){toast('Choisis d’abord ton prénom en haut (« Je suis… »).');return}
   var panel=$('panel'),err=el('div',{class:'s',style:'color:#c0392b;min-height:1em'}),t=todayStr(),f;
@@ -1017,9 +1027,14 @@ function openDemande(type){
     f=[el('label',{},'Du',du),el('label',{},'Au (inclus)',au),el('label',{},'Message',note)];
     var get=function(){if(!du.value||!au.value||au.value<du.value)return null;return{type:'conge',emp:me,du:du.value,au:au.value,note:note.value.trim()}};
   }else{
-    var jr=el('input',{type:'date',value:t,max:t}),hh=el('input',{type:'number',step:'0.25',min:'0.25',max:'12',placeholder:'ex. 1,5',inputmode:'decimal'});
-    f=[el('label',{},'Jour',jr),el('label',{},'Heures sup (ex. 1,5 = 1h30)',hh),el('label',{},'Message',note)];
-    var get=function(){var h=parseFloat(String(hh.value).replace(',','.'));if(!jr.value||!(h>0&&h<=12))return null;return{type:'hs',emp:me,date:jr.value,heures:h,note:note.value.trim()}};
+    var jr=el('input',{type:'date',value:t,max:t}),fin=el('select',{'aria-label':'J’ai fini à'}),prev=el('div',{class:'s'}),res=el('div',{class:'s',style:'font-weight:700'}),fp=0;
+    function hh2(x){var H=Math.floor(x)%24,M=Math.round((x-Math.floor(x))*60);return H+'h'+(M?String(M).padStart(2,'0'):'')}
+    function remplir(){fp=finPrevue(jr.value||t,me);prev.textContent='Fin prévue ce jour-là : '+hh2(fp);fin.replaceChildren(el('option',{value:'',text:'Choisis l’heure…'}));
+      for(var q=1;q<=32;q++){var x=fp+q/4;fin.append(el('option',{value:String(q/4),text:hh2(x)+'  (+'+String(q/4).replace('.',',')+' h)'}))}maj()}
+    function maj(){var h=+fin.value||0;res.textContent=h?'Heures sup : '+String(h).replace('.',',')+' h':''}
+    jr.addEventListener('change',remplir);fin.addEventListener('change',maj);remplir();
+    f=[el('label',{},'Jour',jr),prev,el('label',{},'J’ai fini à',fin),res,el('label',{},'Message',note)];
+    var get=function(){var h=+fin.value;if(!jr.value||!(h>0&&h<=12))return null;var n=note.value.trim();return{type:'hs',emp:me,date:jr.value,heures:h,note:('Fini à '+hh2(fp+h)+(n?' · '+n:'')).slice(0,200)}};
   }
   var send=el('button',{class:'btn on',type:'submit',text:type==='conge'?'Envoyer à Jeremy':'Enregistrer'});
   var form=el('form',{class:'dform'},f,err,el('div',{class:'acts2',style:'grid-template-columns:1fr 1fr'},el('button',{class:'btn',type:'button',text:'Annuler',onclick:closeTeam}),send));
