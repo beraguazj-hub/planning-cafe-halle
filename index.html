@@ -250,7 +250,7 @@ body.wide .wrap{max-width:none}
   <div class="hint" style="margin:0;font-size:13px">La première fois, choisissez votre mot de passe ici : l’accès se crée tout seul. Ensuite vous restez connecté sur cet appareil.</div>
 </form></div>
 <script src="supabase.js"></script>
-<script src="config.js?v=6"></script>
+<script src="config.js?v=7"></script>
 <script src="store.js?v=6"></script>
 <script>
 (function(){
@@ -584,6 +584,9 @@ function rangeLabel(mon){
   return a.getDate()+' '+MOIS_C[a.getMonth()]+' – '+b.getDate()+' '+MOIS_C[b.getMonth()]+' '+b.getFullYear();
 }
 function matchMe(){
+  var rid=(window.PLANNING_CONFIG||{}).responsableId;
+  if(isEditor&&rid&&!me){me=rid;return}
+  if(!isEditor&&rid&&me===rid){me='';try{localStorage.removeItem('moi')}catch(e){}}
   if(!myHash)return;
   for(var i=0;i<emps.length;i++)if(emps[i].mailh&&emps[i].mailh===myHash){if(!isEditor||!me)me=emps[i].id;return}
 }
@@ -591,7 +594,7 @@ function fillMoi(){
   matchMe();
   var sel=$('moi'),key=emps.map(function(e){return e.id+e.nom}).join('|')+'#'+me+'#'+isEditor;
   sel.hidden=false;sel.disabled=false;
-  if(sel._k!==key){sel._k=key;sel.replaceChildren(el('option',{value:'',text:'Je suis…'}));emps.forEach(function(e){var o=el('option',{value:e.id,text:e.nom});if(e.id===me)o.selected=true;sel.append(o)})}
+  if(sel._k!==key){sel._k=key;sel.replaceChildren(el('option',{value:'',text:'Je suis…'}));emps.forEach(function(e){if(!isEditor&&e.id===(window.PLANNING_CONFIG||{}).responsableId)return;var o=el('option',{value:e.id,text:e.nom});if(e.id===me)o.selected=true;sel.append(o)})}
   sel.classList.toggle('set',!!me);
 }
 function render(){
