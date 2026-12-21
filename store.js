@@ -87,6 +87,12 @@
         localStorage.setItem("acces-equipe", JSON.stringify({ nom: nom, mdp: mdp }));
       });
     },
+    // Rappels (poubelles) sur le téléphone de la personne connectée
+    abonner: function (abo) {
+      var a = acces();
+      if (!a) return Promise.reject(new Error("acces"));
+      return sb.rpc("abonner_rappels", { p_nom: a.nom, p_mdp: a.mdp, p_abo: abo }).then(function (r) { if (r.error) throw r.error; });
+    },
     oublier: function () { try { localStorage.removeItem("acces-equipe"); localStorage.removeItem("planning-moi"); } catch (e) {} },
     // Demande de congés ou d'heures sup : par le code commun (équipe) ou directement (responsable)
     demande: function (data) {

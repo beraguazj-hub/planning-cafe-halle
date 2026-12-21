@@ -285,7 +285,7 @@ body.wide .wrap{max-width:none}
 </form></div>
 <script>
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
-var APP_VERSION='20261221133201';
+var APP_VERSION='20261221133522';
 (function(){
   var busy=false;
   function check(){
@@ -304,8 +304,8 @@ var APP_VERSION='20261221133201';
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 <script src="supabase.js"></script>
-<script src="config.js?v=20261221133201"></script>
-<script src="store.js?v=20261221133201"></script>
+<script src="config.js?v=20261221133522"></script>
+<script src="store.js?v=20261221133522"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -688,6 +688,7 @@ function myBlock(){
   if(mine.length)extra.push(el('div',{class:'mys'},el('h3',{text:'Mes demandes'}),mine.map(function(x){
     var st=x.type==='hs'?'enregistrées':({attente:'en attente',accepte:'acceptée',refuse:'refusée'}[x.statut]||x.statut);
     return el('div',{class:'myr'},el('span',{text:x.type==='conge'?'Congés '+(x.du===x.au?fmtD(x.du):fmtD(x.du)+' → '+fmtD(x.au)):'Heures sup '+fmtD(x.date)+' · '+String(x.heures).replace('.',',')+' h'}),el('span',{class:'w'+(x.statut==='refuse'?' rp':''),text:st}))})));
+  if(!isEditor&&!cuis)extra.push(el('div',{class:'mys'},notifBtn()));
   return el('section',{class:'myb'},el('h2',{text:(cuis?'Mes prochains jours · ':'Mes 7 prochains jours · ')+nameOf(me)}),cuis?null:rows,extra,
     el('div',{class:'myacts'},el('button',{class:'btn',type:'button',text:'Demander des congés',onclick:function(){openDemande('conge')}}),el('button',{class:'btn',type:'button',text:'Déclarer des heures sup',onclick:function(){openDemande('hs')}})));
 }
@@ -973,13 +974,13 @@ function activerNotifs(){
   var key=(window.PLANNING_CONFIG||{}).vapidPublic;
   return Notification.requestPermission().then(function(p){if(p!=='granted')throw new Error('refus');return navigator.serviceWorker.ready})
   .then(function(r){return r.pushManager.getSubscription().then(function(s){return s||r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)})})})
-  .then(function(s){var j=s.toJSON();return sha(j.endpoint).then(function(h){return db.doc('push/'+h.slice(0,32)).set({abo:j,appareil:navigator.userAgent.slice(0,120),cree:new Date().toISOString()})})});
+  .then(function(s){var j=s.toJSON();if(!isEditor)return planningAcces.abonner(j);return sha(j.endpoint).then(function(h){return db.doc('push/'+h.slice(0,32)).set({abo:j,appareil:navigator.userAgent.slice(0,120),cree:new Date().toISOString()})})});
 }
 function notifBtn(){
   var b=el('button',{class:'btn',type:'button',text:'…'}),box=el('div',{class:'hint',style:'margin:0;display:flex;gap:8px;align-items:center'},b);
   function maj(){notifEtat().then(function(e){
     b.disabled=e!=='off';
-    b.textContent=e==='on'?'🔔 Notifications activées sur cet appareil':e==='bloque'?'Notifications bloquées dans le navigateur':e==='impossible'?'Notifications impossibles sur ce navigateur':'🔔 Me prévenir sur cet appareil';
+    b.textContent=e==='on'?(isEditor?'🔔 Notifications activées sur cet appareil':'🔔 Rappels activés sur ce téléphone'):e==='bloque'?'Notifications bloquées dans le navigateur':e==='impossible'?'Notifications impossibles sur ce navigateur':(isEditor?'🔔 Me prévenir sur cet appareil':'🔔 Recevoir les rappels (poubelles) sur ce téléphone');
   })}
   b.onclick=function(){b.disabled=true;b.textContent='Activation…';activerNotifs().then(function(){toast('Notifications activées.');maj()}).catch(function(){toast('Notifications non activées.');maj()})};
   maj();return box;
