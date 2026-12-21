@@ -306,7 +306,7 @@ body.wide .wrap{max-width:none}
 </form></div>
 <script>
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
-var APP_VERSION='20261221134648';
+var APP_VERSION='20261221134845';
 (function(){
   var busy=false;
   function check(){
@@ -325,8 +325,8 @@ var APP_VERSION='20261221134648';
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 <script src="supabase.js"></script>
-<script src="config.js?v=20261221134648"></script>
-<script src="store.js?v=20261221134648"></script>
+<script src="config.js?v=20261221134845"></script>
+<script src="store.js?v=20261221134845"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -420,12 +420,21 @@ function toast(msg){
 }
 /* Jp (e3) : un jour ouvert (lundi-samedi) où il n'est ni au matin ni à l'après-midi, il fait au moins 11h-15h au midi.
    Pour le mettre vraiment en repos : bouton Repos (rangé dans d.repos). */
-var MIDI_DEF='e3';
+/* Règle de Jeremy : un jour ouvert (lundi-samedi), toute personne de la salle qui n'est ni au matin, ni à l'après-midi,
+   ni en congé, ni notée en repos, est au midi 11h-15h (pic d'activité). Le responsable n'est pas concerné.
+   Vrai repos : bouton Repos (d.repos) ou « Repos : prénom » dans Obs. */
+function reposNote(d,id){var n=nameOfEmp(id),r=/repos\s*:\s*([^·\n]*)/i.exec(d.obs||'');
+  return !!(n&&r&&new RegExp('(^|[^\\wÀ-ÿ])'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^\\wÀ-ÿ])','i').test(r[1]))}
 function day(date){
-  var d=days[date]||{},id=MIDI_DEF;
-  if(parse(date).getDay()===0||!((d.matin||[]).length||(d.aprem||[]).length)||!nameOf(id))return d;
-  if(['matin','midi','aprem','vacances','repos'].some(function(k){return (d[k]||[]).indexOf(id)>=0}))return d;
-  var x=Object.assign({},d);x.midi=(d.midi||[]).concat([id]);x.heures=Object.assign({},d.heures||{});if(!x.heures[id])x.heures[id]='11h-15h';return x;
+  var d=days[date]||{};
+  if(parse(date).getDay()===0||!((d.matin||[]).length||(d.aprem||[]).length))return d;
+  var rid=(window.PLANNING_CONFIG||{}).responsableId,x=null;
+  emps.forEach(function(e){var id=e.id;if(id===rid)return;
+    if(['matin','midi','aprem','vacances','repos'].some(function(k){return (d[k]||[]).indexOf(id)>=0})||reposNote(d,id))return;
+    if(!x){x=Object.assign({},d);x.midi=(d.midi||[]).slice();x.heures=Object.assign({},d.heures||{})}
+    x.midi.push(id);if(!x.heures[id])x.heures[id]='11h-15h';
+  });
+  return x||d;
 }
 function nameOfEmp(id){for(var i=0;i<emps.length;i++)if(emps[i].id===id)return emps[i].nom;return null}
 /* nameOf : équipe du planning, ou la personne connectée (cuisine : pas dans le planning) */
@@ -458,7 +467,7 @@ function queuedExists(date){return !!existing[date]}
 function toggle(date,field,id){
   var n=clone(day(date)),arr=(n[field]||[]).slice(),i=arr.indexOf(id),POSTES=['matin','midi','aprem'];
   if(i>=0){arr.splice(i,1);if(field==='matin'&&n.ouvre)n.ouvre=n.ouvre.filter(function(x){return x!==id});
-    if(field==='midi'&&id===MIDI_DEF){n.repos=(n.repos||[]).concat([id]);if(n.heures)delete n.heures[id]}}
+    if(field==='midi'){n.repos=(n.repos||[]).concat([id]);if(n.heures)delete n.heures[id]}}
   else{arr.push(id);
     if(POSTES.indexOf(field)>=0){var avant=POSTES.some(function(k){return k!==field&&(n[k]||[]).indexOf(id)>=0});
       rmAll(n,id);if(avant&&n.heures)delete n.heures[id]}}
@@ -815,7 +824,7 @@ function rmAll(n,id,keepVac){['matin','midi','aprem','ouvre','repos','coupure'].
 function moveTo(date,id,where){
   var n=clone(day(date));rmAll(n,id);
   if(where==='repos'||where==='conge'){if(n.heures)delete n.heures[id]}
-  if(where==='repos'&&id===MIDI_DEF)n.repos=(n.repos||[]).concat([id]);
+  if(where==='repos')n.repos=(n.repos||[]).concat([id]);
   if(where==='conge'){n.vacances=(n.vacances||[]).concat([id])}
   else if(where==='coupure'){n.aprem=(n.aprem||[]).concat([id]);n.coupure=(n.coupure||[]).concat([id]);if(n.heures)delete n.heures[id]}
   else if(where==='ouvre'){n.matin=[id].concat(n.matin||[]);n.ouvre=(n.ouvre||[]).concat([id]);if(n.heures)delete n.heures[id]}
