@@ -314,7 +314,7 @@ body.wide .wrap{max-width:none}
 </form></div>
 <script>
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
-var APP_VERSION='20261221183218';
+var APP_VERSION='20261222062703';
 (function(){
   var busy=false;
   function check(){
@@ -333,8 +333,8 @@ var APP_VERSION='20261221183218';
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 <script src="supabase.js"></script>
-<script src="config.js?v=20261221183218"></script>
-<script src="store.js?v=20261221183218"></script>
+<script src="config.js?v=20261222062703"></script>
+<script src="store.js?v=20261222062703"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -897,6 +897,27 @@ function openAct(date,id){
   }
   draw();$('sheet').hidden=false;
 }
+function openPick(date,field){
+  var panel=$('panel'),dt=parse(date),d=day(date);panel._draw=null;
+  var LBL={matin:'Matin',midi:'Midi',aprem:'Après-midi',repos:'Repos / congé'};
+  var dedans=field==='repos'?(d.repos||[]).concat(d.vacances||[]):(d[field]||[]);
+  var liste=emps.filter(function(e){return dedans.indexOf(e.id)<0});
+  panel.replaceChildren(
+    el('h2',{text:'Ajouter · '+(LBL[field]||field)+' · '+JOURS[dt.getDay()]+' '+dt.getDate()+' '+MOIS[dt.getMonth()]}),
+    el('div',{class:'hint',style:'margin:0',text:'Choisis la personne. Tu pourras ensuite régler ses heures.'}),
+    el('div',{class:'acts2'},liste.map(function(e){return el('button',{class:'btn',type:'button',text:e.nom+' ('+whereIs(d,e.id)+')',onclick:function(){
+      var w=field;if(field==='matin'&&!(d.ouvre||[]).length&&!(d.matin||[]).length)w='ouvre';
+      moveTo(date,e.id,w);render();openAct(date,e.id)}})})),
+    el('button',{class:'btn',type:'button',text:'Fermer',onclick:closeTeam}));
+  $('sheet').hidden=false;
+}
+document.addEventListener('click',function(e){
+  if(!editing)return;var t=e.target;if(!t||!t.closest)return;
+  if(t.closest('[data-di]')||t.closest('#sheet'))return;
+  var z=t.closest('[data-dz]');if(!z)return;
+  if(Date.now()-(window.__dndT||0)<400)return;
+  e.stopPropagation();e.preventDefault();openPick(z.getAttribute('data-dz'),z.getAttribute('data-df'));
+},true);
 function openConges(){
   var panel=$('panel');panel._draw=null;
   var who=el('select',{class:'btn','aria-label':'Personne'},emps.map(function(e){return el('option',{value:e.id,text:e.nom})}));
