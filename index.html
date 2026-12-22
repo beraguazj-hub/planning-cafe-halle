@@ -81,7 +81,7 @@ main{display:flex;flex-direction:column;gap:12px;padding-top:14px}
 .t-rep{--c:#d93a2b}
 .chip.rep{background:#d93a2b;border-color:#d93a2b;color:#fff}
 .chip.rep.me{background:#d93a2b;border-color:#d93a2b;color:#fff;outline:3px solid #0a5cff;outline-offset:1px}
-.edbar{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}.edbar .btn{min-height:30px;padding:3px;font-size:13px}
+.edbar{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}.edbar .btn{min-height:30px;padding:3px;font-size:13px}
 .editing [data-di]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .dndsrc{opacity:.35}
 .passe{opacity:.5;filter:grayscale(1)}
@@ -289,7 +289,7 @@ body.wide .wrap{max-width:none}
   </div>
   <div class="nav"><button class="btn" id="prev" type="button" aria-label="Précédent">‹</button><div class="range" id="range"></div><button class="btn" id="next" type="button" aria-label="Suivant">›</button></div>
   <div class="tabs"><button class="btn" id="tab-mois" type="button">Mois</button><button class="btn" id="tab-semaine" type="button">Semaine</button><button class="btn" id="tab-jour" type="button">Jour</button><button class="btn" id="tab-tableau" type="button">Tableau</button></div>
-  <div class="edbar" id="edbar" hidden><button class="btn" id="btn-undo" type="button">↶ Annuler</button><button class="btn" id="btn-conges" type="button">Congés</button><button class="btn" id="btn-team2" type="button">Équipe</button><button class="btn" id="btn-heures" type="button">Heures</button><button class="btn" id="btn-dem" type="button">Demandes</button></div>
+  <div class="edbar" id="edbar" hidden><button class="btn" id="btn-undo" type="button">↶ Annuler</button><button class="btn" id="btn-conges" type="button">Congés</button><button class="btn" id="btn-heures" type="button">Heures</button><button class="btn" id="btn-dem" type="button">Demandes</button></div>
 </div></header>
 <div class="wrap"><main id="main"><div class="hint">Chargement du planning…</div></main></div>
 <div id="sheet" hidden><div class="panel" id="panel" role="dialog" aria-modal="true" aria-label="Équipe"></div></div>
@@ -314,7 +314,7 @@ body.wide .wrap{max-width:none}
 </form></div>
 <script>
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
-var APP_VERSION='20261222062703';
+var APP_VERSION='20261222082142';
 (function(){
   var busy=false;
   function check(){
@@ -333,8 +333,8 @@ var APP_VERSION='20261222062703';
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 <script src="supabase.js"></script>
-<script src="config.js?v=20261222062703"></script>
-<script src="store.js?v=20261222062703"></script>
+<script src="config.js?v=20261222082142"></script>
+<script src="store.js?v=20261222082142"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -1028,7 +1028,6 @@ $('btn-edit').addEventListener('click',function(){editing=!editing;render()});
 window.addEventListener('planning-moi',function(){render()});
 $('moi').addEventListener('change',function(){me=this.value;try{localStorage.setItem('moi',me)}catch(e){}render()});
 $('btn-team').addEventListener('click',function(){if(db)openTeam()});
-$('btn-team2').addEventListener('click',function(){if(db)openTeam()});
 $('btn-undo').addEventListener('click',undo);
 $('btn-conges').addEventListener('click',function(){if(db)openConges()});
 $('btn-heures').addEventListener('click',function(){if(db&&isEditor)openHeures()});
