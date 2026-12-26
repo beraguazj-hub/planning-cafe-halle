@@ -90,6 +90,8 @@ main{display:flex;flex-direction:column;gap:12px;padding-top:14px}
 .bbrou{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;margin:6px 0;padding:8px 12px;border:2px dashed #888;border-radius:10px;font-weight:700;color:#555}
 .dndghost{position:fixed;z-index:9999;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.3);transform:scale(1.1);white-space:nowrap;outline:none!important}
 .dndover{outline:3px solid var(--accent)!important;outline-offset:1px;border-radius:8px}
+.editing .chip.addc{cursor:pointer;outline:none;background:transparent;border:1.5px dashed color-mix(in srgb,var(--ink) 40%,transparent);color:color-mix(in srgb,var(--ink) 60%,transparent);text-align:center;font-weight:700}
+.editing [data-dz]{cursor:pointer}
 .editing .chip{cursor:grab;outline:1px dashed color-mix(in srgb,var(--ink) 35%,transparent);outline-offset:1px}
 .acts2{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.acts2 .btn{min-height:42px}
 .acts2 .btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -314,7 +316,7 @@ body.wide .wrap{max-width:none}
 </form></div>
 <script>
 /* Mise à jour automatique : si une nouvelle version est en ligne, la page se recharge toute seule. */
-var APP_VERSION='20261222082142';
+var APP_VERSION='20261226071454';
 (function(){
   var busy=false;
   function check(){
@@ -333,8 +335,8 @@ var APP_VERSION='20261222082142';
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 <script src="supabase.js"></script>
-<script src="config.js?v=20261222082142"></script>
-<script src="store.js?v=20261222082142"></script>
+<script src="config.js?v=20261226071454"></script>
+<script src="store.js?v=20261226071454"></script>
 <script>
 (function(){
   var f=document.getElementById('gate-form'),err=document.getElementById('gate-err');
@@ -809,6 +811,7 @@ function render(){
     for(var i=0;i<7;i++){var dd=addDays(mon,i);if(dd<td0&&!showPast&&mon===monday(td0)){hid++;continue}var dc=dayCard(dd);if(dd<td0)dc.classList.add('passe');nodes.push(dc)}
     if(hid)nodes.splice(at,0,el('button',{class:'btn past',type:'button',text:'Voir les jours passés de la semaine ('+hid+')',onclick:function(){showPast=true;render()}}))}
   main.replaceChildren.apply(main,nodes);
+  if(editing)main.querySelectorAll('[data-dz]').forEach(function(z){z.onclick=function(){};var c=z.querySelector('.chips')||z;c.append(el('span',{class:'chip addc',role:'button','aria-label':'Ajouter quelqu’un',text:'+',onclick:function(ev){ev.stopPropagation();ev.preventDefault();openPick(z.getAttribute('data-dz'),z.getAttribute('data-df'))}}))});
   if(isMois||isTab){fitNames(main);clearTimeout(render.fitT);render.fitT=setTimeout(function(){fitNames(main)},400)}
   if(!render.done&&state.view==='semaine'){render.done=1;var t=main.querySelector('.day.today');if(t)setTimeout(function(){t.scrollIntoView({block:'start'});window.scrollBy(0,-70)},50)}
 }
